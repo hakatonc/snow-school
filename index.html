@@ -4300,31 +4300,47 @@
 .ss__f{display:flex;gap:8px;padding:10px 12px;border-top:1px solid #2a2f3a}
 .ss__i{flex:1;background:#0B0D12;border:1px solid #2a2f3a;border-radius:12px;color:#E8ECF2;padding:9px 12px;font:inherit}
 .ss__s{border:0;border-radius:12px;background:#F2C94C;color:#0B0D12;font-weight:700;padding:0 14px;cursor:pointer}
+.ss__mic{border:1px solid #6BBCEB;border-radius:12px;background:none;color:#6BBCEB;padding:0 12px;font-size:17px;cursor:pointer}
+.ss__mic.on{background:#e5484d;border-color:#e5484d;color:#fff;animation:ssPulse 1s infinite}
+@keyframes ssPulse{50%{opacity:.6}}
+.ss__snd{background:none;border:0;color:#9aa3b2;font-size:17px;cursor:pointer;margin-left:auto;margin-right:6px}
 </style>
 <button class="ss-fab" id="ssFab" type="button">✦ ИИ-продавец</button>
 <div class="ss" id="ssBox" hidden>
-  <div class="ss__h"><span><b>✦</b> ИИ-продавец SNOW SCHOOL</span><button class="ss__x" id="ssX" type="button" aria-label="Закрыть">×</button></div>
+  <div class="ss__h"><span><b>✦</b> ИИ-продавец SNOW SCHOOL</span><button class="ss__snd" id="ssSnd" type="button" title="Озвучка ответов" aria-label="Озвучка ответов">🔊</button><button class="ss__x" id="ssX" type="button" aria-label="Закрыть">×</button></div>
   <div class="ss__log" id="ssLog"></div>
   <div class="ss__chips" id="ssChips">
     <button class="ss__chip" type="button">Я новичок, хочу на лыжи</button>
     <button class="ss__chip" type="button">Сноуборд с другом</button>
     <button class="ss__chip" type="button">Хочу карвинг</button>
   </div>
-  <form class="ss__f" id="ssForm"><input class="ss__i" id="ssIn" placeholder="Спросите про уроки…" autocomplete="off"><button class="ss__s" type="submit">→</button></form>
+  <form class="ss__f" id="ssForm"><input class="ss__i" id="ssIn" placeholder="Спросите про уроки…" autocomplete="off"><button class="ss__mic" id="ssMic" type="button" title="Спросить голосом" aria-label="Спросить голосом">🎤</button><button class="ss__s" type="submit">→</button></form>
 </div>
 <script>
 (function(){
   var AGENT='https://ownership-explicitly-scott-basically.trycloudflare.com/chat';
   var box=document.getElementById('ssBox'),log=document.getElementById('ssLog'),inp=document.getElementById('ssIn'),hist=[];
   function add(t,who){var p=document.createElement('div');p.className='ss__m ss__m--'+who;p.textContent=t;log.appendChild(p);log.scrollTop=log.scrollHeight;return p;}
-  add('Здравствуйте! Я ИИ-продавец SNOW SCHOOL. Помогу выбрать урок: лыжи или сноуборд, один или в группе?','b');
-  document.getElementById('ssFab').onclick=function(){box.hidden=!box.hidden;if(!box.hidden)inp.focus();};
+  add('Здравствуйте! Я ИИ-продавец SNOW SCHOOL. Помогу выбрать урок: лыжи или сноуборд, один или в группе? Можно спросить голосом — нажмите 🎤.','b');
+  document.getElementById('ssFab').onclick=function(){try{if(window.speechSynthesis&&!window.__ssPrimed){window.__ssPrimed=1;var q=new SpeechSynthesisUtterance(' ');q.volume=0;speechSynthesis.speak(q);}}catch(e){}box.hidden=!box.hidden;if(!box.hidden)inp.focus();};
   document.getElementById('ssX').onclick=function(){box.hidden=true;};
   function send(t){t=(t||'').trim();if(!t)return;document.getElementById('ssChips').style.display='none';add(t,'u');hist.push({role:'user',content:t});
     var w=add('Печатает…','b');
     var go=function(){return fetch(AGENT,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({messages:hist.slice(-12)})}).then(function(r){if(!r.ok)throw 0;return r.json();});};
-    go().catch(function(){return new Promise(function(ok){setTimeout(ok,1500);}).then(go);}).catch(function(){return new Promise(function(ok){setTimeout(ok,3000);}).then(go);}).then(function(d){var a=(d&&d.text)||'Не получилось ответить, попробуйте ещё раз.';w.textContent=a;hist.push({role:'assistant',content:a});})
+    go().catch(function(){return new Promise(function(ok){setTimeout(ok,1500);}).then(go);}).catch(function(){return new Promise(function(ok){setTimeout(ok,3000);}).then(go);}).then(function(d){var a=(d&&d.text)||'Не получилось ответить, попробуйте ещё раз.';w.textContent=a;hist.push({role:'assistant',content:a});speak(a);})
     .catch(function(){hist.pop();w.textContent='Нет связи с помощником. Попробуйте ещё раз через минуту.';});}
+  var snd=true,sb=document.getElementById('ssSnd'),mic=document.getElementById('ssMic');
+  function speak(t){if(!snd||!window.speechSynthesis)return;try{speechSynthesis.cancel();var u=new SpeechSynthesisUtterance(t);u.lang=/[а-яё]/i.test(t)?'ru-RU':'en-US';var v=speechSynthesis.getVoices().filter(function(x){return x.lang.indexOf(u.lang.slice(0,2))===0;})[0];if(v)u.voice=v;speechSynthesis.speak(u);}catch(e){}}
+  sb.onclick=function(){snd=!snd;sb.textContent=snd?'🔊':'🔇';if(!snd&&window.speechSynthesis)speechSynthesis.cancel();};
+  var SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!SR){mic.style.display='none';}else{var rec=null;
+    mic.onclick=function(){if(rec){rec.stop();return;}if(window.speechSynthesis)speechSynthesis.cancel();
+      rec=new SR();rec.lang='ru-RU';rec.interimResults=true;rec.maxAlternatives=1;var fin='';
+      rec.onresult=function(e){var t='';for(var i=0;i<e.results.length;i++){t+=e.results[i][0].transcript;}inp.value=t;if(e.results[e.results.length-1].isFinal)fin=t;};
+      rec.onerror=function(e){if(e.error==='not-allowed')inp.placeholder='Разрешите доступ к микрофону';};
+      rec.onend=function(){mic.classList.remove('on');rec=null;var t=(fin||inp.value).trim();if(t){inp.value='';send(t);}};
+      mic.classList.add('on');inp.value='';inp.placeholder='Говорите…';try{rec.start();}catch(e){mic.classList.remove('on');rec=null;}
+    };}
   document.getElementById('ssForm').onsubmit=function(e){e.preventDefault();var t=inp.value;inp.value='';send(t);};
   Array.prototype.forEach.call(document.querySelectorAll('.ss__chip'),function(b){b.onclick=function(){send(b.textContent);};});
 })();

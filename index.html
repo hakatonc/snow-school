@@ -4322,9 +4322,9 @@
   document.getElementById('ssX').onclick=function(){box.hidden=true;};
   function send(t){t=(t||'').trim();if(!t)return;document.getElementById('ssChips').style.display='none';add(t,'u');hist.push({role:'user',content:t});
     var w=add('Печатает…','b');
-    fetch(AGENT,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({messages:hist.slice(-12)})})
-    .then(function(r){return r.json();}).then(function(d){var a=(d&&d.text)||'Не получилось ответить, попробуйте ещё раз.';w.textContent=a;hist.push({role:'assistant',content:a});})
-    .catch(function(){w.textContent='Нет связи с помощником. Попробуйте чуть позже.';});}
+    var go=function(){return fetch(AGENT,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({messages:hist.slice(-12)})}).then(function(r){if(!r.ok)throw 0;return r.json();});};
+    go().catch(function(){return new Promise(function(ok){setTimeout(ok,1500);}).then(go);}).catch(function(){return new Promise(function(ok){setTimeout(ok,3000);}).then(go);}).then(function(d){var a=(d&&d.text)||'Не получилось ответить, попробуйте ещё раз.';w.textContent=a;hist.push({role:'assistant',content:a});})
+    .catch(function(){hist.pop();w.textContent='Нет связи с помощником. Попробуйте ещё раз через минуту.';});}
   document.getElementById('ssForm').onsubmit=function(e){e.preventDefault();var t=inp.value;inp.value='';send(t);};
   Array.prototype.forEach.call(document.querySelectorAll('.ss__chip'),function(b){b.onclick=function(){send(b.textContent);};});
 })();

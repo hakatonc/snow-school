@@ -1,0 +1,4333 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>SNOW SCHOOL — Школа лыж и сноуборда</title>
+
+  <!-- Плавная современная типографика Manrope без квадратных и моноширинных шрифтов -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- Three.js r128 для плавных 3D-гор и интерактивного 3D ML-симулятора -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+
+  <style>
+    /* =========================================================================
+       1. ГАРМОНИЧНАЯ ПАЛИТРА И ТОКЕНЫ (DEEP BLACK MINIMAL + SOFT FISCHER)
+       ========================================================================= */
+    :root {
+      --bg-top: #0B0D12;
+      --bg-bottom: #0F131C;
+      --surface-1: #131720;
+      --surface-2: #1A202D;
+      --glass: rgba(19, 23, 32, 0.72);
+      --glass-strong: rgba(15, 19, 28, 0.86);
+
+      --border: rgba(255, 255, 255, 0.08);
+      --border-hover: rgba(255, 255, 255, 0.16);
+
+      --text: #F3F5F9;
+      --text-soft: #9AA6B8;
+      --text-muted: #6C788E;
+
+      /* Смягчённый жёлтый Fischer — тёплое альпийское золото */
+      --gold: #F2C94C;
+      --gold-hover: #F7D774;
+      --gold-ink: #0B0D12;
+      --gold-tint: rgba(242, 201, 76, 0.12);
+      --gold-border: rgba(242, 201, 76, 0.28);
+
+      /* Смягчённый голубой Fischer — спокойный ледниковый голубой */
+      --blue: #6BBCEB;
+      --blue-hover: #87CBF2;
+      --blue-ink: #0B0D12;
+      --blue-tint: rgba(107, 188, 235, 0.12);
+      --blue-border: rgba(107, 188, 235, 0.28);
+
+      /* Деликатный коралловый только для ошибок стойки в ML */
+      --coral: #F07167;
+      --coral-tint: rgba(240, 113, 103, 0.13);
+      --coral-border: rgba(240, 113, 103, 0.30);
+
+      --green: #4ADE80;
+
+      --font: 'Manrope', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      --ease: cubic-bezier(0.22, 1, 0.36, 1);
+
+      --r-xl: 28px;
+      --r-lg: 24px;
+      --r-md: 18px;
+      --r-sm: 14px;
+      --r-pill: 999px;
+
+      --shadow-soft: 0 20px 50px rgba(0, 0, 0, 0.36);
+      --shadow-float: 0 24px 64px rgba(0, 0, 0, 0.48);
+      --max-w: 1320px;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      background-color: var(--bg-top);
+      color: var(--text);
+      font-family: var(--font);
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    body {
+      min-height: 100vh;
+      background: linear-gradient(180deg, var(--bg-top) 0%, var(--bg-bottom) 55%, var(--bg-top) 100%);
+      color: var(--text);
+      font-family: var(--font);
+      line-height: 1.6;
+      overflow-x: hidden;
+    }
+
+    img {
+      display: block;
+      max-width: 100%;
+    }
+
+    a {
+      color: inherit;
+      text-decoration: none;
+    }
+
+    button, input, select {
+      font-family: inherit;
+      font-size: inherit;
+      color: inherit;
+      background: none;
+      border: none;
+      outline: none;
+    }
+
+    button {
+      cursor: pointer;
+    }
+
+    .num {
+      font-variant-numeric: tabular-nums;
+    }
+
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: var(--bg-top); }
+    ::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.14); border-radius: 999px; }
+
+    /* =========================================================================
+       2. БАЗОВЫЙ КОНТЕЙНЕР, ПИЛЮЛИ И АНИМАЦИИ ПОЯВЛЕНИЯ
+       ========================================================================= */
+    .wrap {
+      width: 100%;
+      max-width: var(--max-w);
+      margin: 0 auto;
+      padding: 0 32px;
+    }
+
+    .dot {
+      display: inline-block;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+    .dot--gold { background: var(--gold); }
+    .dot--blue { background: var(--blue); }
+    .dot--coral { background: var(--coral); }
+    .dot--green { background: var(--green); box-shadow: 0 0 8px rgba(74, 222, 128, 0.55); }
+
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      padding: 7px 14px;
+      border-radius: var(--r-pill);
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--border);
+      font-size: 12.5px;
+      font-weight: 500;
+      color: var(--text-soft);
+      letter-spacing: 0.01em;
+    }
+
+    .reveal {
+      opacity: 0;
+      transform: translateY(20px);
+      transition: opacity 0.75s var(--ease), transform 0.75s var(--ease);
+    }
+
+    .reveal.is-in {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* Тонкий мягкий индикатор прокрутки */
+    .scroll-progress {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 2px;
+      background: linear-gradient(90deg, var(--gold), var(--blue));
+      transform-origin: left center;
+      transform: scaleX(0);
+      z-index: 120;
+      pointer-events: none;
+      opacity: 0.85;
+    }
+
+    /* Кнопки-пилюли */
+    .btn-pill {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 9px;
+      height: 46px;
+      padding: 0 24px;
+      border-radius: var(--r-pill);
+      font-size: 14px;
+      font-weight: 600;
+      transition: transform 0.3s var(--ease), background-color 0.25s var(--ease), border-color 0.25s var(--ease), color 0.25s var(--ease);
+    }
+
+    .btn-pill:active {
+      transform: scale(0.98);
+    }
+
+    .btn-gold {
+      background: var(--gold);
+      color: var(--gold-ink);
+    }
+
+    .btn-gold:hover {
+      background: var(--gold-hover);
+      transform: translateY(-1px);
+    }
+
+    .btn-blue {
+      background: var(--blue);
+      color: var(--blue-ink);
+    }
+
+    .btn-blue:hover {
+      background: var(--blue-hover);
+      transform: translateY(-1px);
+    }
+
+    .btn-glass {
+      background: var(--glass);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid var(--border);
+      color: var(--text);
+    }
+
+    .btn-glass:hover {
+      background: rgba(26, 32, 45, 0.88);
+      border-color: var(--border-hover);
+      transform: translateY(-1px);
+    }
+
+    /* =========================================================================
+       3. ПАРЯЩАЯ СТЕКЛЯННАЯ ШАПКА (FLOATING PILL HEADER)
+       ========================================================================= */
+    .header-shell {
+      position: fixed;
+      top: 16px;
+      left: 0;
+      right: 0;
+      z-index: 75;
+      padding: 0 24px;
+      pointer-events: none;
+    }
+
+    .site-header {
+      pointer-events: auto;
+      max-width: var(--max-w);
+      margin: 0 auto;
+      height: 62px;
+      padding: 0 12px 0 22px;
+      border-radius: var(--r-pill);
+      background: var(--glass);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow-soft);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+      transition: background-color 0.3s var(--ease), border-color 0.3s var(--ease);
+    }
+
+    .site-header.is-scrolled {
+      background: var(--glass-strong);
+      border-color: rgba(255, 255, 255, 0.11);
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 11px;
+      flex-shrink: 0;
+    }
+
+    .brand-name {
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      color: var(--text);
+    }
+
+    .header-nav {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .nav-link {
+      padding: 8px 16px;
+      border-radius: var(--r-pill);
+      font-size: 13.5px;
+      font-weight: 500;
+      color: var(--text-soft);
+      transition: color 0.25s var(--ease), background-color 0.25s var(--ease);
+    }
+
+    .nav-link:hover {
+      color: var(--text);
+      background: rgba(255, 255, 255, 0.05);
+    }
+
+    .nav-link.is-active {
+      color: var(--text);
+      background: rgba(255, 255, 255, 0.09);
+    }
+
+    .btn-header-cta {
+      height: 40px;
+      padding: 0 14px 0 18px;
+      border-radius: var(--r-pill);
+      background: var(--gold);
+      color: var(--gold-ink);
+      font-size: 13.5px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      transition: background-color 0.25s var(--ease), transform 0.25s var(--ease);
+    }
+
+    .btn-header-cta:hover {
+      background: var(--gold-hover);
+      transform: translateY(-1px);
+    }
+
+    .cta-badge {
+      min-width: 22px;
+      height: 22px;
+      padding: 0 6px;
+      border-radius: var(--r-pill);
+      background: rgba(11, 13, 18, 0.14);
+      color: var(--gold-ink);
+      font-size: 12px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* =========================================================================
+       4. SECTION 1 — HERO С ПЛАВНЫМИ 3D-ГОРАМИ И ДВУМЯ КАРТОЧКАМИ ФОРМАТОВ
+       ========================================================================= */
+    .hero {
+      position: relative;
+      min-height: 100svh;
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 108px 0 42px;
+      overflow: hidden;
+    }
+
+    .hero-canvas-layer {
+      position: absolute;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    #heroMountainCanvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .hero-atmosphere {
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+      pointer-events: none;
+      background:
+        radial-gradient(ellipse 75% 55% at 72% 28%, rgba(107, 188, 235, 0.08) 0%, transparent 65%),
+        radial-gradient(ellipse 55% 40% at 24% 22%, rgba(242, 201, 76, 0.05) 0%, transparent 60%),
+        linear-gradient(180deg, rgba(11, 13, 18, 0.42) 0%, rgba(11, 13, 18, 0.12) 38%, rgba(11, 13, 18, 0.84) 84%, #0B0D12 100%);
+    }
+
+    .hero-content {
+      position: relative;
+      z-index: 2;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 36px;
+    }
+
+    .hero-copy {
+      max-width: 720px;
+      margin: auto 0;
+      padding: 20px 0 10px;
+    }
+
+    .hero-title {
+      margin-top: 20px;
+      font-size: clamp(38px, 5.6vw, 72px);
+      font-weight: 700;
+      line-height: 1.08;
+      letter-spacing: -0.025em;
+      color: var(--text);
+    }
+
+    .hero-title-accent {
+      display: block;
+      font-weight: 400;
+      color: #D2DAE6;
+      margin-top: 6px;
+    }
+
+    .hero-lead {
+      margin-top: 18px;
+      font-size: clamp(15px, 1.35vw, 17.5px);
+      font-weight: 400;
+      color: var(--text-soft);
+      max-width: 540px;
+      line-height: 1.65;
+    }
+
+    .hero-actions {
+      margin-top: 28px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    /* Две мягкие парящие карточки форматов прямо на первом экране */
+    .hero-formats {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 18px;
+    }
+
+    .format-card {
+      position: relative;
+      text-align: left;
+      padding: 24px 26px;
+      border-radius: 26px;
+      background: var(--glass);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow-soft);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 18px;
+      transition: transform 0.4s var(--ease), background-color 0.3s var(--ease), border-color 0.3s var(--ease), box-shadow 0.4s var(--ease);
+    }
+
+    .format-card:hover {
+      transform: translateY(-4px);
+      background: rgba(24, 30, 42, 0.86);
+      box-shadow: var(--shadow-float);
+    }
+
+    .format-card--ind:hover { border-color: var(--gold-border); }
+    .format-card--grp:hover { border-color: var(--blue-border); }
+
+    .format-card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .format-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 13px;
+      border-radius: var(--r-pill);
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .format-pill--gold {
+      background: var(--gold-tint);
+      color: var(--gold);
+      border: 1px solid var(--gold-border);
+    }
+
+    .format-pill--blue {
+      background: var(--blue-tint);
+      color: var(--blue);
+      border: 1px solid var(--blue-border);
+    }
+
+    .format-arrow-circle {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--border);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--text-soft);
+      transition: transform 0.35s var(--ease), background-color 0.3s var(--ease), color 0.3s var(--ease);
+    }
+
+    .format-card--ind:hover .format-arrow-circle {
+      background: var(--gold);
+      color: var(--gold-ink);
+      border-color: var(--gold);
+      transform: translateX(3px);
+    }
+
+    .format-card--grp:hover .format-arrow-circle {
+      background: var(--blue);
+      color: var(--blue-ink);
+      border-color: var(--blue);
+      transform: translateX(3px);
+    }
+
+    .format-card-title {
+      font-size: 21px;
+      font-weight: 600;
+      letter-spacing: -0.015em;
+      color: var(--text);
+    }
+
+    .format-card-desc {
+      font-size: 14px;
+      color: var(--text-soft);
+      margin-top: 6px;
+      line-height: 1.55;
+      max-width: 440px;
+    }
+
+    .format-card-foot {
+      padding-top: 16px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .format-price {
+      font-size: 16px;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .format-meta {
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+
+    /* =========================================================================
+       5. ОБЩИЕ СТИЛИ СЕКЦИЙ
+       ========================================================================= */
+    .section {
+      padding: 96px 0;
+    }
+
+    .section-head {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 24px;
+      flex-wrap: wrap;
+      margin-bottom: 34px;
+    }
+
+    .section-title {
+      margin-top: 14px;
+      font-size: clamp(28px, 3.6vw, 44px);
+      font-weight: 700;
+      letter-spacing: -0.022em;
+      line-height: 1.12;
+      color: var(--text);
+    }
+
+    .section-desc {
+      font-size: 15px;
+      color: var(--text-soft);
+      max-width: 460px;
+      line-height: 1.6;
+    }
+
+    /* =========================================================================
+       6. SECTION 2 — 3D ML-СИМУЛЯТОР СТОЙКИ НА ГОРНОМ СКЛОНЕ
+       ========================================================================= */
+    .ml-mode-bar {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px;
+      border-radius: var(--r-pill);
+      background: var(--surface-1);
+      border: 1px solid var(--border);
+      margin-bottom: 22px;
+      max-width: 100%;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .ml-mode-bar::-webkit-scrollbar { display: none; }
+
+    .mode-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      height: 40px;
+      padding: 0 18px;
+      border-radius: var(--r-pill);
+      font-size: 13.5px;
+      font-weight: 500;
+      color: var(--text-soft);
+      white-space: nowrap;
+      transition: background-color 0.25s var(--ease), color 0.25s var(--ease), transform 0.25s var(--ease);
+    }
+
+    .mode-pill:hover {
+      color: var(--text);
+      background: rgba(255, 255, 255, 0.04);
+    }
+
+    .mode-pill.is-active {
+      color: var(--text);
+      background: var(--surface-2);
+      font-weight: 600;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.28);
+    }
+
+    .ml-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.55fr) minmax(340px, 1fr);
+      gap: 22px;
+      align-items: stretch;
+    }
+
+    /* Левый блок: 3D-сцена склона + мягкие контролы */
+    .ml-stage-card {
+      border-radius: var(--r-xl);
+      background: var(--surface-1);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow-soft);
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      min-width: 0;
+    }
+
+    .ml-viewport {
+      position: relative;
+      width: 100%;
+      height: 530px;
+      border-radius: 20px;
+      overflow: hidden;
+      background: #0B0D12;
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      cursor: grab;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    .ml-viewport:active {
+      cursor: grabbing;
+    }
+
+    #mlMountainCanvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .vp-hud-top {
+      position: absolute;
+      top: 14px;
+      left: 14px;
+      right: 14px;
+      z-index: 4;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      pointer-events: none;
+      flex-wrap: wrap;
+    }
+
+    .vp-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 14px;
+      border-radius: var(--r-pill);
+      background: rgba(11, 13, 18, 0.76);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--border);
+      font-size: 12.5px;
+      font-weight: 500;
+      color: var(--text);
+    }
+
+    .vp-hint {
+      position: absolute;
+      bottom: 14px;
+      left: 14px;
+      z-index: 4;
+      padding: 6px 13px;
+      border-radius: var(--r-pill);
+      background: rgba(11, 13, 18, 0.72);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid var(--border);
+      font-size: 12px;
+      color: var(--text-soft);
+      pointer-events: none;
+    }
+
+    .vp-orbit-btn {
+      display: none;
+      position: absolute;
+      bottom: 14px;
+      right: 14px;
+      z-index: 6;
+      padding: 8px 14px;
+      border-radius: var(--r-pill);
+      background: rgba(11, 13, 18, 0.84);
+      backdrop-filter: blur(12px);
+      border: 1px solid var(--border-hover);
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .vp-orbit-btn.is-active {
+      background: var(--gold);
+      color: var(--gold-ink);
+      border-color: var(--gold);
+    }
+
+    /* Мини-превью загруженного файла с 24-точечным скелетом на 3D-сцене */
+    .upload-pip {
+      position: absolute;
+      right: 14px;
+      bottom: 14px;
+      z-index: 5;
+      width: 184px;
+      border-radius: 16px;
+      overflow: hidden;
+      background: var(--surface-1);
+      border: 1px solid var(--gold-border);
+      box-shadow: var(--shadow-soft);
+      display: none;
+      flex-direction: column;
+    }
+
+    .upload-pip.is-visible {
+      display: flex;
+    }
+
+    .upload-pip img,
+    .upload-pip video {
+      width: 100%;
+      height: 112px;
+      object-fit: cover;
+      cursor: pointer;
+    }
+
+    .upload-pip-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 6px 10px;
+      font-size: 11.5px;
+      font-weight: 500;
+      color: var(--gold);
+      background: rgba(11, 13, 18, 0.9);
+      gap: 6px;
+    }
+
+    .vp-loader {
+      position: absolute;
+      inset: 0;
+      z-index: 8;
+      background: rgba(11, 13, 18, 0.72);
+      backdrop-filter: blur(8px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .vp-loader.is-active {
+      display: flex;
+    }
+
+    .loader-track {
+      width: 190px;
+      height: 4px;
+      border-radius: var(--r-pill);
+      background: rgba(255, 255, 255, 0.12);
+      overflow: hidden;
+      position: relative;
+    }
+
+    .loader-track::after {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: -45%;
+      width: 45%;
+      height: 100%;
+      border-radius: var(--r-pill);
+      background: linear-gradient(90deg, var(--gold), var(--blue));
+      animation: slideLoader 1.1s var(--ease) infinite;
+    }
+
+    @keyframes slideLoader {
+      0% { left: -45%; }
+      100% { left: 100%; }
+    }
+
+    /* Панель пилюль управления камерой и сравнением */
+    .ml-controls {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      padding: 2px 4px;
+    }
+
+    .ctrl-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .ctrl-pill {
+      height: 36px;
+      padding: 0 14px;
+      border-radius: var(--r-pill);
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      font-size: 12.5px;
+      font-weight: 500;
+      color: var(--text-soft);
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      transition: all 0.25s var(--ease);
+    }
+
+    .ctrl-pill:hover {
+      color: var(--text);
+      border-color: var(--border-hover);
+    }
+
+    .ctrl-pill.is-active {
+      background: var(--text);
+      color: var(--bg-top);
+      border-color: var(--text);
+      font-weight: 600;
+    }
+
+    .ctrl-pill--ghost.is-active {
+      background: var(--gold-tint);
+      color: var(--gold);
+      border-color: var(--gold-border);
+      font-weight: 600;
+    }
+
+    /* Правый блок: 7 метрик с прогресс-барами, вердикт и загрузка видео */
+    .ml-side-card {
+      border-radius: var(--r-lg);
+      background: var(--surface-1);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow-soft);
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 20px;
+    }
+
+    .side-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .side-title {
+      font-size: 16px;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .conf-pill {
+      padding: 5px 12px;
+      border-radius: var(--r-pill);
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--border);
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    /* 7 биомеханических показателей с плавными прогресс-барами */
+    .metrics-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .metric-item {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .metric-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 13px;
+    }
+
+    .metric-label {
+      color: var(--text-soft);
+      font-weight: 500;
+    }
+
+    .metric-right {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .status-chip {
+      padding: 2px 9px;
+      border-radius: var(--r-pill);
+      font-size: 11px;
+      font-weight: 600;
+    }
+
+    .status-chip--coral {
+      background: var(--coral-tint);
+      color: var(--coral);
+    }
+
+    .status-chip--blue {
+      background: var(--blue-tint);
+      color: var(--blue);
+    }
+
+    .status-chip--gold {
+      background: var(--gold-tint);
+      color: var(--gold);
+    }
+
+    .metric-track {
+      width: 100%;
+      height: 5px;
+      border-radius: var(--r-pill);
+      background: rgba(255, 255, 255, 0.06);
+      overflow: hidden;
+    }
+
+    .metric-fill {
+      height: 100%;
+      border-radius: var(--r-pill);
+      width: 50%;
+      transition: width 0.65s var(--ease), background-color 0.35s var(--ease);
+    }
+
+    /* Карточка вердикта AI */
+    .verdict-card {
+      border-radius: var(--r-md);
+      padding: 18px 20px;
+      background: var(--surface-2);
+      border: 1px solid var(--gold-border);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      transition: border-color 0.35s var(--ease);
+    }
+
+    .verdict-card.is-blue {
+      border-color: var(--blue-border);
+    }
+
+    .verdict-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .verdict-heading {
+      font-size: 17px;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+      color: var(--text);
+    }
+
+    .verdict-tip {
+      font-size: 13.5px;
+      color: var(--text-soft);
+      line-height: 1.55;
+    }
+
+    /* Блок загрузки фото/видео */
+    .upload-box {
+      border-radius: var(--r-md);
+      padding: 16px;
+      background: rgba(11, 13, 18, 0.55);
+      border: 1px dashed rgba(255, 255, 255, 0.16);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      transition: border-color 0.25s var(--ease), background-color 0.25s var(--ease);
+    }
+
+    .upload-box.is-dragover,
+    .upload-box:hover {
+      border-color: var(--gold-border);
+      background: rgba(26, 32, 45, 0.55);
+    }
+
+    .upload-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .sport-toggle {
+      display: inline-flex;
+      padding: 3px;
+      border-radius: var(--r-pill);
+      background: var(--surface-1);
+      border: 1px solid var(--border);
+    }
+
+    .sport-btn {
+      height: 28px;
+      padding: 0 12px;
+      border-radius: var(--r-pill);
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-soft);
+      transition: all 0.22s var(--ease);
+    }
+
+    .sport-btn.is-active {
+      background: var(--text);
+      color: var(--bg-top);
+      font-weight: 600;
+    }
+
+    .upload-trigger {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      cursor: pointer;
+    }
+
+    .upload-label-main {
+      font-size: 13.5px;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .upload-label-sub {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .upload-btn-fake {
+      height: 36px;
+      padding: 0 16px;
+      border-radius: var(--r-pill);
+      background: var(--surface-2);
+      border: 1px solid var(--border-hover);
+      font-size: 12.5px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      flex-shrink: 0;
+      transition: background-color 0.25s var(--ease);
+    }
+
+    .upload-trigger:hover .upload-btn-fake {
+      background: rgba(255, 255, 255, 0.1);
+    }
+
+    .api-note {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 11.5px;
+      color: var(--text-muted);
+    }
+
+    /* =========================================================================
+       7. SECTION 3 — КАТАЛОГ ПРОГРАММ (СМЯГЧЁННАЯ АРХИТЕКТУРА KORUA SHAPES)
+       ========================================================================= */
+    .filter-shell {
+      border-radius: var(--r-lg);
+      background: var(--surface-1);
+      border: 1px solid var(--border);
+      padding: 18px 22px;
+      margin-bottom: 28px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .filter-top-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+
+    .filter-groups {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 18px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+    }
+
+    .filter-groups.is-hidden {
+      display: none;
+    }
+
+    .filter-label {
+      display: block;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-muted);
+      margin-bottom: 9px;
+    }
+
+    .chip-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+    }
+
+    .chip {
+      height: 34px;
+      padding: 0 14px;
+      border-radius: var(--r-pill);
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid var(--border);
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--text-soft);
+      white-space: nowrap;
+      transition: all 0.24s var(--ease);
+    }
+
+    .chip:hover {
+      color: var(--text);
+      border-color: var(--border-hover);
+    }
+
+    .chip.is-active {
+      background: var(--text);
+      color: var(--bg-top);
+      border-color: var(--text);
+      font-weight: 600;
+    }
+
+    .chip.is-active[data-val="individual"] {
+      background: var(--gold);
+      color: var(--gold-ink);
+      border-color: var(--gold);
+    }
+
+    .chip.is-active[data-val="group"] {
+      background: var(--blue);
+      color: var(--blue-ink);
+      border-color: var(--blue);
+    }
+
+    .sort-select {
+      height: 38px;
+      padding: 0 16px;
+      border-radius: var(--r-pill);
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      font-size: 13px;
+      color: var(--text);
+      cursor: pointer;
+    }
+
+    .sort-select option {
+      background: var(--surface-1);
+    }
+
+    .programs-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 22px;
+    }
+
+    .program-card {
+      border-radius: var(--r-lg);
+      background: var(--surface-1);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow-soft);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      transition: transform 0.4s var(--ease), border-color 0.3s var(--ease), box-shadow 0.4s var(--ease);
+    }
+
+    .program-card:hover {
+      transform: translateY(-5px);
+      border-color: var(--border-hover);
+      box-shadow: var(--shadow-float);
+    }
+
+    .program-card.is-highlight-gold {
+      border-color: var(--gold);
+      box-shadow: 0 0 0 2px var(--gold-tint), var(--shadow-float);
+    }
+
+    .program-card.is-highlight-blue {
+      border-color: var(--blue);
+      box-shadow: 0 0 0 2px var(--blue-tint), var(--shadow-float);
+    }
+
+    .program-photo {
+      position: relative;
+      aspect-ratio: 4 / 5;
+      overflow: hidden;
+      cursor: pointer;
+      background: linear-gradient(155deg, #1A2334 0%, #101520 60%, #0B0D12 100%);
+    }
+
+    .program-photo img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      transition: transform 0.7s var(--ease);
+    }
+
+    .program-card:hover .program-photo img {
+      transform: scale(1.05);
+    }
+
+    .program-photo-fade {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(180deg, rgba(11, 13, 18, 0.25) 0%, transparent 35%, rgba(19, 23, 32, 0.78) 100%);
+      pointer-events: none;
+    }
+
+    .program-badges {
+      position: absolute;
+      top: 14px;
+      left: 14px;
+      right: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      pointer-events: none;
+    }
+
+    .badge-format {
+      padding: 6px 12px;
+      border-radius: var(--r-pill);
+      font-size: 12px;
+      font-weight: 600;
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+    }
+
+    .badge-format--gold {
+      background: var(--gold);
+      color: var(--gold-ink);
+    }
+
+    .badge-format--blue {
+      background: var(--blue);
+      color: var(--blue-ink);
+    }
+
+    .badge-sport {
+      padding: 6px 12px;
+      border-radius: var(--r-pill);
+      background: rgba(11, 13, 18, 0.72);
+      backdrop-filter: blur(12px);
+      border: 1px solid var(--border);
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text);
+    }
+
+    .program-body {
+      padding: 20px 22px 22px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      flex: 1;
+      gap: 18px;
+    }
+
+    .program-level {
+      font-size: 12.5px;
+      font-weight: 500;
+      color: var(--text-muted);
+    }
+
+    .program-title {
+      font-size: 20px;
+      font-weight: 600;
+      letter-spacing: -0.015em;
+      color: var(--text);
+      margin-top: 4px;
+      line-height: 1.25;
+    }
+
+    .program-desc {
+      font-size: 14px;
+      color: var(--text-soft);
+      margin-top: 8px;
+      line-height: 1.55;
+    }
+
+    .program-price-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding-top: 16px;
+      border-top: 1px solid var(--border);
+    }
+
+    .dur-pills {
+      display: inline-flex;
+      padding: 3px;
+      border-radius: var(--r-pill);
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--border);
+    }
+
+    .dur-pill {
+      height: 28px;
+      padding: 0 11px;
+      border-radius: var(--r-pill);
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-soft);
+      transition: all 0.22s var(--ease);
+    }
+
+    .dur-pill.is-active {
+      background: var(--text);
+      color: var(--bg-top);
+      font-weight: 600;
+    }
+
+    .program-price {
+      font-size: 17px;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .program-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 14px;
+    }
+
+    .btn-card-sub {
+      height: 40px;
+      border-radius: var(--r-pill);
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text);
+      transition: all 0.25s var(--ease);
+    }
+
+    .btn-card-sub:hover {
+      border-color: var(--border-hover);
+      background: rgba(255, 255, 255, 0.08);
+    }
+
+    .btn-card-main {
+      height: 40px;
+      border-radius: var(--r-pill);
+      font-size: 13px;
+      font-weight: 600;
+      transition: transform 0.25s var(--ease), background-color 0.25s var(--ease);
+    }
+
+    .btn-card-main:hover { transform: translateY(-1px); }
+
+    .empty-state {
+      display: none;
+      text-align: center;
+      padding: 60px 24px;
+      border-radius: var(--r-lg);
+      background: var(--surface-1);
+      border: 1px solid var(--border);
+    }
+
+    /* =========================================================================
+       8. ФУТЕР И НИЖНЯЯ МОБИЛЬНАЯ ПАНЕЛЬ
+       ========================================================================= */
+    .site-footer {
+      padding: 40px 0 56px;
+      border-top: 1px solid var(--border);
+    }
+
+    .footer-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+      flex-wrap: wrap;
+      font-size: 13.5px;
+      color: var(--text-muted);
+    }
+
+    .footer-links {
+      display: flex;
+      align-items: center;
+      gap: 22px;
+      flex-wrap: wrap;
+    }
+
+    .footer-links a:hover {
+      color: var(--text);
+    }
+
+    .mobile-dock {
+      display: none;
+      position: fixed;
+      left: 16px;
+      right: 16px;
+      bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+      z-index: 85;
+      height: 58px;
+      padding: 5px;
+      border-radius: var(--r-pill);
+      background: rgba(15, 19, 28, 0.88);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      box-shadow: var(--shadow-float);
+      grid-template-columns: repeat(4, 1fr);
+      gap: 4px;
+    }
+
+    .dock-item {
+      border-radius: var(--r-pill);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-soft);
+      transition: background-color 0.25s var(--ease), color 0.25s var(--ease);
+    }
+
+    .dock-item.is-active {
+      background: rgba(255, 255, 255, 0.1);
+      color: var(--text);
+    }
+
+    .dock-item--gold {
+      background: var(--gold);
+      color: var(--gold-ink);
+    }
+
+    /* =========================================================================
+       9. QUICK VIEW MODAL & BOOKING DRAWER (DESKTOP -> MOBILE BOTTOM SHEET)
+       ========================================================================= */
+    .overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background: rgba(7, 9, 14, 0.72);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.3s var(--ease);
+      display: flex;
+    }
+
+    .overlay.is-open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .overlay--center {
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+
+    .qv-modal {
+      width: 100%;
+      max-width: 880px;
+      max-height: 88vh;
+      overflow-y: auto;
+      border-radius: var(--r-xl);
+      background: var(--surface-1);
+      border: 1px solid var(--border-hover);
+      box-shadow: var(--shadow-float);
+      position: relative;
+      transform: translateY(20px) scale(0.98);
+      transition: transform 0.4s var(--ease);
+    }
+
+    .overlay--center.is-open .qv-modal {
+      transform: translateY(0) scale(1);
+    }
+
+    .qv-grid {
+      display: grid;
+      grid-template-columns: 1fr 1.15fr;
+    }
+
+    .qv-photo {
+      min-height: 440px;
+      background: linear-gradient(155deg, #1A2334, #0B0D12);
+    }
+
+    .qv-photo img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .qv-content {
+      padding: 30px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 20px;
+    }
+
+    .close-circle {
+      position: absolute;
+      top: 16px;
+      right: 16px;
+      z-index: 6;
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      background: rgba(11, 13, 18, 0.8);
+      backdrop-filter: blur(10px);
+      border: 1px solid var(--border-hover);
+      color: var(--text);
+      font-size: 18px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: background-color 0.25s var(--ease), transform 0.25s var(--ease);
+    }
+
+    .close-circle:hover {
+      background: var(--surface-2);
+      transform: scale(1.05);
+    }
+
+    .skill-bars {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      margin-top: 18px;
+      padding-top: 18px;
+      border-top: 1px solid var(--border);
+    }
+
+    .overlay--right {
+      justify-content: flex-end;
+      align-items: stretch;
+    }
+
+    .booking-drawer {
+      width: min(450px, 100vw);
+      height: 100%;
+      border-radius: 28px 0 0 28px;
+      background: var(--surface-1);
+      border-left: 1px solid var(--border-hover);
+      box-shadow: var(--shadow-float);
+      display: flex;
+      flex-direction: column;
+      transform: translateX(100%);
+      transition: transform 0.42s var(--ease);
+    }
+
+    .overlay--right.is-open .booking-drawer {
+      transform: translateX(0);
+    }
+
+    .drawer-head {
+      padding: 22px 24px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .drawer-head h3 {
+      font-size: 19px;
+      font-weight: 700;
+      letter-spacing: -0.015em;
+    }
+
+    .drawer-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 20px 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .bag-card {
+      padding: 16px;
+      border-radius: var(--r-md);
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+    }
+
+    .qty-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px;
+      border-radius: var(--r-pill);
+      background: var(--surface-1);
+      border: 1px solid var(--border);
+    }
+
+    .qty-pill button {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--text);
+      transition: background-color 0.2s ease;
+    }
+
+    .qty-pill button:hover {
+      background: rgba(255, 255, 255, 0.08);
+    }
+
+    .qty-pill span {
+      min-width: 24px;
+      text-align: center;
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    .drawer-foot {
+      padding: 20px 24px calc(24px + env(safe-area-inset-bottom, 0px));
+      border-top: 1px solid var(--border);
+      background: rgba(11, 13, 18, 0.55);
+    }
+
+    .drawer-total {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      margin-bottom: 16px;
+    }
+
+    .drawer-sum {
+      font-size: 22px;
+      font-weight: 700;
+      color: var(--gold);
+    }
+
+    .book-form {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .book-form.is-disabled {
+      opacity: 0.42;
+      pointer-events: none;
+    }
+
+    .field-input {
+      width: 100%;
+      height: 44px;
+      padding: 0 16px;
+      border-radius: var(--r-sm);
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      font-size: 14px;
+      color: var(--text);
+      transition: border-color 0.25s var(--ease);
+    }
+
+    .field-input:focus {
+      border-color: var(--gold-border);
+    }
+
+    .field-2col {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .slot-pills {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .slot-pill {
+      height: 36px;
+      border-radius: var(--r-pill);
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--text-soft);
+      transition: all 0.22s var(--ease);
+    }
+
+    .slot-pill.is-active {
+      background: var(--gold-tint);
+      border-color: var(--gold-border);
+      color: var(--gold);
+      font-weight: 600;
+    }
+
+    .confirm-panel {
+      display: none;
+      padding: 18px;
+      border-radius: var(--r-md);
+      background: var(--blue-tint);
+      border: 1px solid var(--blue-border);
+    }
+
+    .confirm-panel.is-visible {
+      display: block;
+    }
+
+    .toast {
+      position: fixed;
+      right: 24px;
+      bottom: 24px;
+      z-index: 130;
+      padding: 12px 20px;
+      border-radius: var(--r-pill);
+      background: rgba(19, 23, 32, 0.94);
+      backdrop-filter: blur(16px);
+      border: 1px solid var(--gold-border);
+      box-shadow: var(--shadow-float);
+      font-size: 13.5px;
+      font-weight: 500;
+      color: var(--text);
+      transform: translateY(24px);
+      opacity: 0;
+      pointer-events: none;
+      transition: transform 0.35s var(--ease), opacity 0.3s var(--ease);
+    }
+
+    .toast.is-shown {
+      transform: translateY(0);
+      opacity: 1;
+    }
+
+    /* =========================================================================
+       10. АДАПТАЦИЯ ПОД TABLET / LANDSCAPE / PORTRAIT
+       ========================================================================= */
+    @media (max-width: 1120px) {
+      .ml-grid {
+        grid-template-columns: 1fr;
+      }
+      .programs-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (orientation: landscape) and (max-height: 700px) {
+      .hero { padding: 88px 0 24px; }
+      .hero-content { gap: 18px; }
+      .hero-title { font-size: clamp(32px, 4.8vw, 52px); }
+      .format-card { padding: 18px 20px; gap: 12px; }
+      .ml-viewport { height: 420px; }
+    }
+
+    @media (orientation: portrait), (max-width: 820px) {
+      body {
+        padding-bottom: calc(84px + env(safe-area-inset-bottom, 0px));
+      }
+
+      .wrap {
+        padding: 0 16px;
+      }
+
+      .header-shell {
+        top: 10px;
+        padding: 0 12px;
+      }
+
+      .site-header {
+        height: 54px;
+        padding: 0 8px 0 16px;
+      }
+
+      .header-nav {
+        display: none;
+      }
+
+      .btn-header-cta {
+        height: 36px;
+        padding: 0 10px 0 14px;
+        font-size: 13px;
+      }
+
+      .mobile-dock {
+        display: grid;
+      }
+
+      .hero {
+        min-height: 100svh;
+        padding: 82px 0 24px;
+      }
+
+      .hero-content {
+        gap: 22px;
+      }
+
+      .hero-copy {
+        padding: 8px 0 0;
+      }
+
+      .hero-title {
+        font-size: clamp(32px, 8.8vw, 48px);
+        margin-top: 14px;
+      }
+
+      .hero-lead {
+        font-size: 14.5px;
+        margin-top: 12px;
+      }
+
+      .hero-actions {
+        margin-top: 18px;
+      }
+
+      .hero-formats {
+        grid-template-columns: 1fr;
+        gap: 12px;
+      }
+
+      .format-card {
+        padding: 18px 20px;
+        border-radius: 22px;
+        gap: 12px;
+      }
+
+      .format-card-title {
+        font-size: 18px;
+      }
+
+      .format-card-desc {
+        font-size: 13px;
+      }
+
+      .format-card-foot {
+        padding-top: 12px;
+      }
+
+      .section {
+        padding: 64px 0;
+      }
+
+      .ml-stage-card {
+        border-radius: 24px;
+        padding: 10px;
+      }
+
+      .ml-viewport {
+        height: 360px;
+        border-radius: 18px;
+        touch-action: pan-y;
+      }
+
+      .ml-viewport.is-orbit-touch {
+        touch-action: none;
+      }
+
+      .vp-orbit-btn {
+        display: inline-flex;
+      }
+
+      .vp-hint {
+        display: none;
+      }
+
+      .ml-side-card {
+        padding: 20px 18px;
+      }
+
+      .filter-shell {
+        padding: 16px;
+        border-radius: 22px;
+      }
+
+      .filter-groups {
+        grid-template-columns: 1fr;
+        gap: 14px;
+      }
+
+      .chip-row {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        scroll-snap-type: x mandatory;
+        -webkit-overflow-scrolling: touch;
+        padding-bottom: 2px;
+        scrollbar-width: none;
+      }
+      .chip-row::-webkit-scrollbar { display: none; }
+      .chip { scroll-snap-align: start; }
+
+      .programs-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .overlay--center,
+      .overlay--right {
+        align-items: flex-end;
+        justify-content: center;
+        padding: 0;
+      }
+
+      .qv-modal,
+      .booking-drawer {
+        width: 100%;
+        max-width: 100%;
+        height: auto;
+        max-height: 90svh;
+        border-radius: 28px 28px 0 0;
+        border-left: none;
+        transform: translateY(100%);
+      }
+
+      .overlay--center.is-open .qv-modal,
+      .overlay--right.is-open .booking-drawer {
+        transform: translateY(0);
+      }
+
+      .qv-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .qv-photo {
+        min-height: 220px;
+        max-height: 240px;
+      }
+
+      .qv-content {
+        padding: 22px 20px calc(24px + env(safe-area-inset-bottom, 0px));
+      }
+
+      .toast {
+        left: 16px;
+        right: 16px;
+        bottom: calc(82px + env(safe-area-inset-bottom, 0px));
+        text-align: center;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <div id="scrollProgress" class="scroll-progress" aria-hidden="true"></div>
+
+  <!-- =========================================================================
+       ПАРЯЩАЯ СТЕКЛЯННАЯ ШАПКА
+       ========================================================================= -->
+  <div class="header-shell">
+    <header id="siteHeader" class="site-header">
+      <a href="#formats" class="brand" aria-label="SNOW SCHOOL">
+        <svg width="28" height="24" viewBox="0 0 28 24" fill="none" aria-hidden="true">
+          <path d="M2 19C6.2 19 8.6 6 13.5 6C17.8 6 19.6 15.5 26 15.5" stroke="#F2C94C" stroke-width="2.4" stroke-linecap="round" />
+          <path d="M5 21C9.5 21 13.2 11.5 18 11.5C21.6 11.5 23.2 18 26.5 18" stroke="#6BBCEB" stroke-width="2.2" stroke-linecap="round" opacity="0.92" />
+        </svg>
+        <span class="brand-name">SNOW SCHOOL</span>
+      </a>
+
+      <nav class="header-nav" aria-label="Навигация">
+        <a href="#formats" class="nav-link is-active" data-nav="formats">Форматы</a>
+        <a href="#ml-lab" class="nav-link" data-nav="ml-lab">3D Разбор ML</a>
+        <a href="#programs" class="nav-link" data-nav="programs">Программы</a>
+      </nav>
+
+      <button id="openBookHeader" type="button" class="btn-header-cta">
+        <span>Записаться</span>
+        <span id="bookCountHeader" class="cta-badge num">0</span>
+      </button>
+    </header>
+  </div>
+
+  <!-- =========================================================================
+       SECTION 1 — HERO С 3D-ГОРАМИ + ДВЕ КАРТОЧКИ ФОРМАТОВ НА ПЕРВОМ ЭКРАНЕ
+       ========================================================================= -->
+  <section id="formats" class="hero">
+    <div class="hero-canvas-layer">
+      <canvas id="heroMountainCanvas"></canvas>
+    </div>
+    <div class="hero-atmosphere" aria-hidden="true"></div>
+
+    <div class="wrap hero-content">
+      <div class="hero-copy">
+        <span class="eyebrow">
+          <span class="dot dot--gold"></span>
+          <span class="dot dot--blue"></span>
+          <span>Альпийская школа &middot; Сезон 2026/27</span>
+        </span>
+
+        <h1 class="hero-title">
+          Школа лыж и сноуборда
+          <span class="hero-title-accent">Уверенная техника с первого спуска</span>
+        </h1>
+
+        <p class="hero-lead">
+          Спокойное обучение на склоне с опытными инструкторами и наглядный 3D-разбор стойки с помощью компьютерного зрения.
+        </p>
+
+        <div class="hero-actions">
+          <a href="#ml-lab" class="btn-pill btn-gold">Посмотреть 3D-разбор</a>
+          <a href="#programs" class="btn-pill btn-glass">Все программы</a>
+        </div>
+      </div>
+
+      <div class="hero-formats">
+        <button type="button" class="format-card format-card--ind" onclick="jumpToPrograms('individual')">
+          <div>
+            <div class="format-card-top">
+              <span class="format-pill format-pill--gold">
+                <span class="dot dot--gold"></span>
+                <span>Индивидуальные уроки</span>
+              </span>
+              <span class="format-arrow-circle" aria-hidden="true">&rarr;</span>
+            </div>
+            <h2 class="format-card-title" style="margin-top: 14px;">Персонально 1-на-1 с инструктором</h2>
+            <p class="format-card-desc">
+              Мягкий старт без страха склона или точечная коррекция стойки и карвинга в вашем ритме.
+            </p>
+          </div>
+          <div class="format-card-foot">
+            <span class="format-price num">от 6 500 ₽ / 2 ч</span>
+            <span class="format-meta">Лыжи и сноуборд</span>
+          </div>
+        </button>
+
+        <button type="button" class="format-card format-card--grp" onclick="jumpToPrograms('group')">
+          <div>
+            <div class="format-card-top">
+              <span class="format-pill format-pill--blue">
+                <span class="dot dot--blue"></span>
+                <span>Групповые уроки</span>
+              </span>
+              <span class="format-arrow-circle" aria-hidden="true">&rarr;</span>
+            </div>
+            <h2 class="format-card-title" style="margin-top: 14px;">Мини-группы до 5 человек</h2>
+            <p class="format-card-desc">
+              Комфортный прогресс по уровням в компании единомышленников — от первых дуг до уверенной трассы.
+            </p>
+          </div>
+          <div class="format-card-foot">
+            <span class="format-price num">от 3 200 ₽ / 2 ч</span>
+            <span class="format-meta">Лыжи и сноуборд</span>
+          </div>
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- =========================================================================
+       SECTION 2 — 3D РАЗБОР ТЕХНИКИ (ИНТЕРАКТИВНЫЙ 3D-СКЛОН + ML)
+       ========================================================================= -->
+  <section id="ml-lab" class="section">
+    <div class="wrap">
+      <div class="section-head reveal">
+        <div>
+          <span class="eyebrow">
+            <span class="dot dot--gold"></span>
+            <span class="dot dot--blue"></span>
+            <span>YOLO11n-Pose &middot; 24 точки тела и лыж</span>
+          </span>
+          <h2 class="section-title">3D Разбор техники</h2>
+        </div>
+        <p class="section-desc">
+          Наглядная 3D-сцена показывает разницу между типичной ошибкой и правильной стойкой прямо на склоне. Можно сравнить с эталоном или загрузить своё видео.
+        </p>
+      </div>
+
+      <div class="ml-mode-bar reveal" role="tablist" aria-label="Примеры стойки ML">
+        <button type="button" class="mode-pill is-active" data-mode="error">
+          <span class="dot dot--coral"></span>
+          <span>Ошибка: завал назад</span>
+        </button>
+        <button type="button" class="mode-pill" data-mode="base">
+          <span class="dot dot--blue"></span>
+          <span>Базовая стойка</span>
+        </button>
+        <button type="button" class="mode-pill" data-mode="pro">
+          <span class="dot dot--gold"></span>
+          <span>Эталон: чистый карвинг</span>
+        </button>
+      </div>
+
+      <div class="ml-grid reveal">
+        <div class="ml-stage-card">
+          <div id="mlViewport" class="ml-viewport">
+            <canvas id="mlMountainCanvas"></canvas>
+
+            <div class="vp-hud-top">
+              <span class="vp-chip">
+                <span id="vpStatusDot" class="dot dot--coral"></span>
+                <span id="vpStatusText">Ошибка: завал назад</span>
+              </span>
+              <span id="vpAngleChip" class="vp-chip num">Закантовка 12° &middot; Уклон 20°</span>
+            </div>
+
+            <div class="vp-hint">Потяните для вращения камеры &middot; Колесо — масштаб</div>
+
+            <button id="orbitTouchBtn" type="button" class="vp-orbit-btn">3D-вращение: выкл</button>
+
+            <div id="uploadPip" class="upload-pip">
+              <img id="pipImg" alt="Превью кадра со скелетом 24 точек" title="Нажмите, чтобы увеличить" style="display: none;" />
+              <video id="pipVideo" muted loop playsinline style="display: none;"></video>
+              <div class="upload-pip-bar">
+                <span id="pipName">Ваш файл</span>
+                <button id="closePipBtn" type="button" style="color: var(--text); font-size: 16px; line-height: 1;">&times;</button>
+              </div>
+            </div>
+
+            <div id="vpLoader" class="vp-loader">
+              <span id="vpLoaderText" style="font-size: 13.5px; font-weight: 500; color: var(--text);">Анализируем 24 ключевые точки стойки...</span>
+              <div class="loader-track"></div>
+            </div>
+          </div>
+
+          <div class="ml-controls">
+            <div class="ctrl-row" role="group" aria-label="Ракурсы камеры">
+              <button type="button" class="ctrl-pill" data-cam="side">Сбоку</button>
+              <button type="button" class="ctrl-pill" data-cam="rear">Сзади</button>
+              <button type="button" class="ctrl-pill" data-cam="top">Сверху</button>
+              <button type="button" class="ctrl-pill is-active" data-cam="free">Свободная</button>
+            </div>
+
+            <div class="ctrl-row">
+              <button id="playPauseBtn" type="button" class="ctrl-pill">Пауза</button>
+              <button id="slowMoBtn" type="button" class="ctrl-pill num">0.35x</button>
+              <button id="ghostToggleBtn" type="button" class="ctrl-pill ctrl-pill--ghost is-active">
+                <span class="dot dot--gold"></span>
+                <span>Показать эталон</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <aside class="ml-side-card">
+          <div>
+            <div class="side-head">
+              <h3 class="side-title">Биомеханика стойки</h3>
+              <span id="mlConfPill" class="conf-pill num">Точность 91%</span>
+            </div>
+
+            <div id="metricsList" class="metrics-list" style="margin-top: 18px;"></div>
+          </div>
+
+          <div id="verdictCard" class="verdict-card">
+            <div class="verdict-top">
+              <span id="verdictBadge" class="format-pill format-pill--gold">
+                <span class="dot dot--gold"></span>
+                <span>Индивидуальный урок</span>
+              </span>
+              <span id="verdictConfSmall" class="num" style="font-size: 12.5px; color: var(--text-soft); font-weight: 600;">91%</span>
+            </div>
+            <div id="verdictHeading" class="verdict-heading">Мягкая коррекция завала назад</div>
+            <p id="verdictTip" class="verdict-tip">
+              Колени почти прямые, а центр тяжести смещён к пяткам. На 1-на-1 уроке инструктор поможет перенести опору на голени и почувствовать контроль кантов.
+            </p>
+            <button id="pickProgramBtn" type="button" class="btn-pill btn-gold" style="width: 100%; height: 42px;">
+              <span>Подобрать программу</span>
+              <span>&rarr;</span>
+            </button>
+          </div>
+
+          <div id="uploadBox" class="upload-box">
+            <div class="upload-top">
+              <span style="font-size: 12.5px; font-weight: 600; color: var(--text-soft);">Свой разбор по видео</span>
+              <div class="sport-toggle" role="group" aria-label="Выбор снаряда">
+                <button type="button" class="sport-btn is-active" data-sport="ski">Лыжи</button>
+                <button type="button" class="sport-btn" data-sport="snowboard">Сноуборд</button>
+              </div>
+            </div>
+
+            <label class="upload-trigger" for="mlFileInput">
+              <div>
+                <div class="upload-label-main">Загрузить фото или видео спуска</div>
+                <div id="uploadSub" class="upload-label-sub">MP4, MOV, JPG, PNG (до 200 МБ)</div>
+              </div>
+              <span class="upload-btn-fake">Выбрать</span>
+              <input id="mlFileInput" type="file" accept="video/*,image/*" hidden />
+            </label>
+
+            <div class="api-note">
+              <span id="apiDot" class="dot dot--blue"></span>
+              <span id="apiNote">Подключаюсь к локальному серверу FastAPI...</span>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </section>
+
+  <!-- =========================================================================
+       SECTION 3 — КАТАЛОГ ПРОГРАММ (СМЯГЧЁННЫЙ KORUA SHAPES)
+       ========================================================================= -->
+  <section id="programs" class="section">
+    <div class="wrap">
+      <div class="section-head reveal">
+        <div>
+          <span class="eyebrow">Программы обучения</span>
+          <h2 class="section-title">Уроки на склоне</h2>
+        </div>
+        <p class="section-desc">
+          Тёплое золото — индивидуальные занятия 1-на-1, ледниковый голубой — мини-группы. Переключайте длительность прямо на карточке.
+        </p>
+      </div>
+
+      <div class="filter-shell reveal">
+        <div class="filter-top-row">
+          <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap;">
+            <button id="toggleFiltersBtn" type="button" class="ctrl-pill">
+              <span id="toggleFiltersLabel">Скрыть фильтры</span>
+            </button>
+            <span style="font-size: 13.5px; color: var(--text-soft);">
+              Найдено: <strong id="programsCount" class="num" style="color: var(--text);">6</strong> из 6
+            </span>
+          </div>
+
+          <select id="sortSelect" class="sort-select" aria-label="Сортировка программ">
+            <option value="default">Сначала популярные</option>
+            <option value="price-asc">Сначала доступнее</option>
+            <option value="price-desc">Сначала дороже</option>
+          </select>
+        </div>
+
+        <div id="filterGroups" class="filter-groups">
+          <div>
+            <span class="filter-label">Формат</span>
+            <div class="chip-row" data-filter="format">
+              <button type="button" class="chip is-active" data-val="all">Все</button>
+              <button type="button" class="chip" data-val="individual">Индивидуальные</button>
+              <button type="button" class="chip" data-val="group">Групповые</button>
+            </div>
+          </div>
+
+          <div>
+            <span class="filter-label">Снаряд</span>
+            <div class="chip-row" data-filter="sport">
+              <button type="button" class="chip is-active" data-val="all">Все снаряды</button>
+              <button type="button" class="chip" data-val="ski">Лыжи</button>
+              <button type="button" class="chip" data-val="snowboard">Сноуборд</button>
+            </div>
+          </div>
+
+          <div>
+            <span class="filter-label">Уровень</span>
+            <div class="chip-row" data-filter="level">
+              <button type="button" class="chip is-active" data-val="all">Любой уровень</button>
+              <button type="button" class="chip" data-val="beginner">Новичок</button>
+              <button type="button" class="chip" data-val="intermediate">Средний</button>
+              <button type="button" class="chip" data-val="pro">Профи</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div id="programsGrid" class="programs-grid"></div>
+
+      <div id="emptyState" class="empty-state">
+        <p style="font-size: 16px; font-weight: 600; color: var(--text);">Подходящих программ не найдено</p>
+        <p style="font-size: 14px; color: var(--text-soft); margin-top: 6px;">Попробуйте ослабить один из фильтров выше.</p>
+        <button type="button" class="btn-pill btn-gold" style="margin-top: 18px;" onclick="resetFilters()">Сбросить фильтры</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- =========================================================================
+       ФУТЕР
+       ========================================================================= -->
+  <footer class="site-footer">
+    <div class="wrap footer-inner">
+      <div class="brand">
+        <svg width="24" height="20" viewBox="0 0 28 24" fill="none" aria-hidden="true">
+          <path d="M2 19C6.2 19 8.6 6 13.5 6C17.8 6 19.6 15.5 26 15.5" stroke="#F2C94C" stroke-width="2.4" stroke-linecap="round" />
+          <path d="M5 21C9.5 21 13.2 11.5 18 11.5C21.6 11.5 23.2 18 26.5 18" stroke="#6BBCEB" stroke-width="2.2" stroke-linecap="round" opacity="0.92" />
+        </svg>
+        <span class="brand-name" style="font-size: 14px;">SNOW SCHOOL</span>
+      </div>
+
+      <div>Ежедневно 09:00 – 17:00 &middot; Лыжи и сноуборд</div>
+
+      <div class="footer-links">
+        <a href="#formats">Форматы</a>
+        <a href="#ml-lab">3D Разбор ML</a>
+        <a href="#programs">Программы</a>
+        <a href="/docs" target="_blank">API /docs</a>
+      </div>
+    </div>
+  </footer>
+
+  <nav class="mobile-dock" aria-label="Мобильная навигация">
+    <a href="#formats" class="dock-item is-active" data-nav="formats">Форматы</a>
+    <a href="#ml-lab" class="dock-item" data-nav="ml-lab">3D ML</a>
+    <a href="#programs" class="dock-item" data-nav="programs">Уроки</a>
+    <button id="openBookMobile" type="button" class="dock-item dock-item--gold">
+      <span>Запись</span>
+      <span id="bookCountMobile" class="num">0</span>
+    </button>
+  </nav>
+
+  <!-- =========================================================================
+       QUICK VIEW MODAL
+       ========================================================================= -->
+  <div id="qvOverlay" class="overlay overlay--center" role="dialog" aria-modal="true" aria-label="Описание программы">
+    <div class="qv-modal">
+      <button id="closeQvBtn" type="button" class="close-circle" aria-label="Закрыть">&times;</button>
+      <div id="qvBody"></div>
+    </div>
+  </div>
+
+  <!-- =========================================================================
+       BOOKING DRAWER (DESKTOP) / BOTTOM SHEET (MOBILE)
+       ========================================================================= -->
+  <div id="bookOverlay" class="overlay overlay--right" role="dialog" aria-modal="true" aria-label="Запись на занятие">
+    <div class="booking-drawer">
+      <div class="drawer-head">
+        <h3>Ваша запись</h3>
+        <button id="closeBookBtn" type="button" class="close-circle" style="position: static;" aria-label="Закрыть">&times;</button>
+      </div>
+
+      <div id="bagList" class="drawer-body"></div>
+
+      <div class="drawer-foot">
+        <div class="drawer-total">
+          <span style="font-size: 14px; color: var(--text-soft);">Итого</span>
+          <span id="bagTotal" class="drawer-sum num">0 ₽</span>
+        </div>
+
+        <form id="bookForm" class="book-form">
+          <div class="field-2col">
+            <input id="fDate" class="field-input num" type="date" required aria-label="Дата" />
+            <input id="fName" class="field-input" type="text" required placeholder="Ваше имя" />
+          </div>
+
+          <div class="slot-pills" role="group" aria-label="Время выхода на склон">
+            <button type="button" class="slot-pill is-active" data-slot="09:30">09:30</button>
+            <button type="button" class="slot-pill" data-slot="12:00">12:00</button>
+            <button type="button" class="slot-pill" data-slot="14:30">14:30</button>
+          </div>
+
+          <input id="fContact" class="field-input" type="text" required placeholder="Телефон или @telegram" />
+          <button type="submit" class="btn-pill btn-gold" style="width: 100%; height: 46px; margin-top: 4px;">
+            Подтвердить запись
+          </button>
+        </form>
+
+        <div id="confirmPanel" class="confirm-panel">
+          <div style="font-size: 14px; font-weight: 700; color: var(--blue);">Заявка оформлена</div>
+          <p id="confirmText" style="font-size: 13.5px; color: var(--text); margin-top: 6px; line-height: 1.55;"></p>
+          <button id="resetBookBtn" type="button" class="btn-card-sub" style="width: 100%; margin-top: 14px;">
+            Выбрать ещё программу
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    const API_BASE = window.location.protocol === 'file:' ? 'http://127.0.0.1:8000' : '';
+    const ANALYZE_URL = API_BASE + '/api/analyze';
+    const HEALTH_URL = API_BASE + '/api/health';
+
+    /* =========================================================================
+       ДАННЫЕ ПРОГРАММ (6 УРОКОВ С РЕАЛЬНЫМИ ФОТО PEXELS)
+       ========================================================================= */
+    const FALLBACK_PHOTO = 'https://placehold.co/900x1100/131720/9AA6B8?text=SNOW+SCHOOL';
+
+    const PROGRAMS = [
+      {
+        id: 'ind-start',
+        title: 'Индивидуальный старт 1-на-1',
+        format: 'individual',
+        formatLabel: 'Индивидуальный',
+        sports: ['ski', 'snowboard'],
+        sportLabel: 'Лыжи / Сноуборд',
+        levels: ['beginner'],
+        levelLabel: 'Новичок',
+        short: 'Спокойный первый выход на склон, естественный баланс и уверенное торможение с первого часа.',
+        full: 'Персональная работа в комфортном темпе без спешки. Поставим базовую переднюю стойку, разберём перенос веса и научимся спокойно контролировать скорость на пологом склоне.',
+        image: 'https://images.pexels.com/photos/848618/pexels-photo-848618.jpeg?auto=compress&cs=tinysrgb&w=900',
+        durations: [
+          { key: '2h', label: '2 ч', price: 6500 },
+          { key: '4h', label: '4 ч', price: 11800 },
+          { key: '3d', label: '3 дня', price: 32000 }
+        ],
+        bars: [
+          { label: 'Интенсивность', val: 48 },
+          { label: 'Крутизна трасс', val: 35 },
+          { label: 'Внимание к стойке', val: 95 }
+        ]
+      },
+      {
+        id: 'ind-carving',
+        title: 'Коррекция стойки и карвинг',
+        format: 'individual',
+        formatLabel: 'Индивидуальный',
+        sports: ['ski'],
+        sportLabel: 'Лыжи',
+        levels: ['intermediate', 'pro'],
+        levelLabel: 'Средний / Профи',
+        short: 'Убираем завал корпуса назад, ставим плавную работу коленей и чистую резаную дугу.',
+        full: 'Разбираем ваши 24 точки стойки перед выходом на склон, выравниваем плечи и ангуляцию бедра, переводим катание от проскальзывания к стабильному карвингу.',
+        image: 'https://images.pexels.com/photos/2433353/pexels-photo-2433353.jpeg?auto=compress&cs=tinysrgb&w=900',
+        durations: [
+          { key: '2h', label: '2 ч', price: 7900 },
+          { key: '4h', label: '4 ч', price: 14500 },
+          { key: '3d', label: '3 дня', price: 39500 }
+        ],
+        bars: [
+          { label: 'Интенсивность', val: 82 },
+          { label: 'Крутизна трасс', val: 78 },
+          { label: 'Внимание к стойке', val: 100 }
+        ]
+      },
+      {
+        id: 'ind-freeride',
+        title: 'Фрирайд и внетрассовый гид',
+        format: 'individual',
+        formatLabel: 'Индивидуальный',
+        sports: ['ski', 'snowboard'],
+        sportLabel: 'Лыжи / Сноуборд',
+        levels: ['pro'],
+        levelLabel: 'Профи',
+        short: 'Чтение горного рельефа, техника ведения в мягком снегу и выбор безопасной линии.',
+        full: 'Выход на нетронутые склоны с сертифицированным гидом. Отрабатываем плавную разгрузку в глубоком и переменном снегу, учимся читать рельеф и лавинную безопасность.',
+        image: 'https://images.pexels.com/photos/352093/pexels-photo-352093.jpeg?auto=compress&cs=tinysrgb&w=900',
+        durations: [
+          { key: '2h', label: '2 ч', price: 9500 },
+          { key: '4h', label: '4 ч', price: 17500 },
+          { key: '3d', label: '3 дня', price: 48000 }
+        ],
+        bars: [
+          { label: 'Интенсивность', val: 92 },
+          { label: 'Крутизна трасс', val: 95 },
+          { label: 'Внимание к стойке', val: 80 }
+        ]
+      },
+      {
+        id: 'grp-first-turns',
+        title: 'Группа: Первые дуги',
+        format: 'group',
+        formatLabel: 'Групповой',
+        sports: ['ski'],
+        sportLabel: 'Лыжи',
+        levels: ['beginner'],
+        levelLabel: 'Новичок',
+        short: 'Мини-группа до 5 человек одного уровня: от первых скольжений до параллельных поворотов.',
+        full: 'Дружелюбная атмосфера и понятные упражнения в малой группе. Шаг за шагом осваиваем баланс, ритмичную перекантовку и свободный спуск по зелёным и синим трассам.',
+        image: 'https://images.pexels.com/photos/1271147/pexels-photo-1271147.jpeg?auto=compress&cs=tinysrgb&w=900',
+        durations: [
+          { key: '2h', label: '2 ч', price: 3200 },
+          { key: '4h', label: '4 ч', price: 5800 },
+          { key: '3d', label: '3 дня', price: 15400 }
+        ],
+        bars: [
+          { label: 'Интенсивность', val: 55 },
+          { label: 'Крутизна трасс', val: 40 },
+          { label: 'Внимание к стойке', val: 84 }
+        ]
+      },
+      {
+        id: 'grp-snowboard-base',
+        title: 'Группа: Сноуборд база',
+        format: 'group',
+        formatLabel: 'Групповой',
+        sports: ['snowboard'],
+        sportLabel: 'Сноуборд',
+        levels: ['beginner', 'intermediate'],
+        levelLabel: 'Новичок / Средний',
+        short: 'Уверенное чувство переднего и заднего канта, связанные дуги и контроль без падений.',
+        full: 'Ставим естественную стойку на доске, убираем страх перекантовки и закрепляем плавные сопряжённые повороты в спокойной группе до 5 участников.',
+        image: 'https://images.pexels.com/photos/376697/pexels-photo-376697.jpeg?auto=compress&cs=tinysrgb&w=900',
+        durations: [
+          { key: '2h', label: '2 ч', price: 3500 },
+          { key: '4h', label: '4 ч', price: 6200 },
+          { key: '3d', label: '3 дня', price: 16500 }
+        ],
+        bars: [
+          { label: 'Интенсивность', val: 65 },
+          { label: 'Крутизна трасс', val: 55 },
+          { label: 'Внимание к стойке', val: 82 }
+        ]
+      },
+      {
+        id: 'grp-carving-pro',
+        title: 'Карвинг-интенсив в мини-группе',
+        format: 'group',
+        formatLabel: 'Групповой',
+        sports: ['ski', 'snowboard'],
+        sportLabel: 'Лыжи / Сноуборд',
+        levels: ['pro'],
+        levelLabel: 'Профи',
+        short: 'Динамичное катание на высоких углах закантовки, трассовый ритм и видеоразбор после спуска.',
+        full: 'Тренировки для уверенных райдеров: резаная дуга малого и среднего радиуса, ранняя загрузка внешнего канта и сверка динамики по ML-метрикам.',
+        image: 'https://images.pexels.com/photos/848599/pexels-photo-848599.jpeg?auto=compress&cs=tinysrgb&w=900',
+        durations: [
+          { key: '2h', label: '2 ч', price: 4400 },
+          { key: '4h', label: '4 ч', price: 7900 },
+          { key: '3d', label: '3 дня', price: 21000 }
+        ],
+        bars: [
+          { label: 'Интенсивность', val: 90 },
+          { label: 'Крутизна трасс', val: 85 },
+          { label: 'Внимание к стойке', val: 92 }
+        ]
+      }
+    ];
+
+    /* =========================================================================
+       3 РЕЖИМА ML-СИМУЛЯТОРА (7 РЕАЛЬНЫХ ФИЧ ИЗ stance_classifier.joblib)
+       ========================================================================= */
+    const STANCE_MODES = {
+      error: {
+        name: 'Ошибка: завал назад',
+        dotClass: 'dot--coral',
+        verdictType: 'individual',
+        verdictLabel: 'Индивидуальный урок',
+        confidence: 0.91,
+        heading: 'Мягкая коррекция завала назад',
+        tip: 'Колени почти прямые, а центр тяжести смещён к пяткам. На 1-на-1 уроке инструктор поможет перенести опору на голени и вернуть контроль кантов.',
+        targetFormat: 'individual',
+        targetProgramId: 'ind-carving',
+        metrics: {
+          knee_angle_deg: 166,
+          torso_lean_deg: 10,
+          com_offset_norm: 0.34,
+          shoulder_tilt_deg: 19,
+          stance_width_norm: 1.48,
+          knee_symmetry_deg: 21,
+          body_compactness: 0.95
+        },
+        sim: {
+          edgeAngleDeg: 11,
+          wedgeDeg: 10,
+          turnAmp: 2.3,
+          speed: 8.5,
+          trackColor: 0xF07167,
+          trackWidth: 0.40,
+          showErrors: true
+        }
+      },
+      base: {
+        name: 'Базовая стойка',
+        dotClass: 'dot--blue',
+        verdictType: 'group',
+        verdictLabel: 'Групповой урок',
+        confidence: 0.87,
+        heading: 'Уверенная база для роста в группе',
+        tip: 'Хороший контроль скорости и стабильный баланс. В мини-группе среднего уровня вы плавно углубите закантовку и перейдёте к резаным дугам.',
+        targetFormat: 'group',
+        targetProgramId: 'grp-first-turns',
+        metrics: {
+          knee_angle_deg: 146,
+          torso_lean_deg: 21,
+          com_offset_norm: 0.17,
+          shoulder_tilt_deg: 12,
+          stance_width_norm: 0.96,
+          knee_symmetry_deg: 9,
+          body_compactness: 0.86
+        },
+        sim: {
+          edgeAngleDeg: 32,
+          wedgeDeg: 2.2,
+          turnAmp: 3.1,
+          speed: 11.4,
+          trackColor: 0x6BBCEB,
+          trackWidth: 0.19,
+          showErrors: false
+        }
+      },
+      pro: {
+        name: 'Эталон: чистый карвинг',
+        dotClass: 'dot--gold',
+        verdictType: 'pro_carving',
+        verdictLabel: 'Карвинг-интенсив',
+        confidence: 0.94,
+        heading: 'Чистая резаная дуга и баланс',
+        tip: 'Глубокий атлетический сгиб коленей, собранный корпус и синхронная закантовка — лыжи идут по двум параллельным рельсам. Подойдёт интенсив для профи.',
+        targetFormat: 'group',
+        targetProgramId: 'grp-carving-pro',
+        metrics: {
+          knee_angle_deg: 118,
+          torso_lean_deg: 33,
+          com_offset_norm: 0.10,
+          shoulder_tilt_deg: 4,
+          stance_width_norm: 0.78,
+          knee_symmetry_deg: 3,
+          body_compactness: 0.74
+        },
+        sim: {
+          edgeAngleDeg: 58,
+          wedgeDeg: 0,
+          turnAmp: 3.8,
+          speed: 14.8,
+          trackColor: 0xF2C94C,
+          trackWidth: 0.09,
+          showErrors: false
+        }
+      }
+    };
+
+    /* =========================================================================
+       СОСТОЯНИЕ ПРИЛОЖЕНИЯ
+       ========================================================================= */
+    const state = {
+      filters: { format: 'all', sport: 'all', level: 'all' },
+      sort: 'default',
+      durations: Object.fromEntries(PROGRAMS.map(p => [p.id, '2h'])),
+      bag: [],
+      slot: '09:30',
+      activeMode: 'error',
+      uploadSport: 'ski',
+      mlTarget: { format: 'individual', programId: 'ind-carving' },
+      simPlaying: true,
+      simSlowMo: false,
+      showGhost: true,
+      camPreset: 'free',
+      lastAnnotatedUrl: null,
+      lastPipUrl: null
+    };
+
+    function formatRub(n) {
+      return Number(n).toLocaleString('ru-RU') + ' ₽';
+    }
+
+    let toastTimer = null;
+    function showToast(text) {
+      const el = document.getElementById('toast');
+      el.textContent = text;
+      el.classList.add('is-shown');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.remove('is-shown'), 2800);
+    }
+
+    /* =========================================================================
+       СТАТУС ЛОКАЛЬНОГО ML-СЕРВЕРА (/api/health)
+       ========================================================================= */
+    async function checkServerHealth() {
+      const dot = document.getElementById('apiDot');
+      const note = document.getElementById('apiNote');
+      if (!dot || !note) return;
+      try {
+        const res = await fetch(HEALTH_URL, { cache: 'no-store' });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const h = await res.json();
+        if (h.model_loaded) {
+          dot.className = 'dot dot--green';
+          const clf = h.classifier_loaded ? ` + ${h.classifier_file}` : ' (эвристика)';
+          note.textContent = `Сервер готов: ${h.model_file} (${h.num_keypoints} точек)${clf}`;
+        } else {
+          dot.className = 'dot dot--coral';
+          note.textContent = h.error || 'Положите best.pt в папку models/';
+        }
+      } catch (e) {
+        dot.className = 'dot dot--gold';
+        note.textContent = 'Локальный сервер не запущен — доступен 3D демо-режим';
+      }
+    }
+
+    /* =========================================================================
+       ОТРИСОВКА 7 БИОМЕХАНИЧЕСКИХ МЕТРИК С ПЛАВНЫМИ ПРОГРЕСС-БАРАМИ
+       ========================================================================= */
+    function buildMetricRows(m) {
+      const kneePct = Math.round(Math.max(12, Math.min(100, ((180 - m.knee_angle_deg) / 75) * 100)));
+      const kneeStatus = m.knee_angle_deg > 154
+        ? { text: 'Прямые', cls: 'status-chip--coral', bar: 'var(--coral)' }
+        : (m.knee_angle_deg < 132
+          ? { text: 'Карвинг', cls: 'status-chip--gold', bar: 'var(--gold)' }
+          : { text: 'Норма', cls: 'status-chip--blue', bar: 'var(--blue)' });
+
+      const torsoPct = Math.round(Math.max(12, Math.min(100, (m.torso_lean_deg / 42) * 100)));
+      const torsoStatus = m.torso_lean_deg < 15
+        ? { text: 'Зажат', cls: 'status-chip--coral', bar: 'var(--coral)' }
+        : (m.torso_lean_deg >= 28
+          ? { text: 'Атака', cls: 'status-chip--gold', bar: 'var(--gold)' }
+          : { text: 'Баланс', cls: 'status-chip--blue', bar: 'var(--blue)' });
+
+      const comBalancePct = Math.round(Math.max(14, Math.min(100, (1 - m.com_offset_norm / 0.45) * 100)));
+      const comStatus = m.com_offset_norm > 0.25
+        ? { text: 'Завал назад', cls: 'status-chip--coral', bar: 'var(--coral)' }
+        : (m.com_offset_norm <= 0.13
+          ? { text: 'Центр', cls: 'status-chip--gold', bar: 'var(--gold)' }
+          : { text: 'Стабильно', cls: 'status-chip--blue', bar: 'var(--blue)' });
+
+      const shPct = Math.round(Math.max(15, Math.min(100, (1 - m.shoulder_tilt_deg / 30) * 100)));
+      const shBar = m.shoulder_tilt_deg > 15 ? 'var(--coral)' : (m.shoulder_tilt_deg <= 6 ? 'var(--gold)' : 'var(--blue)');
+
+      const widthPct = Math.round(Math.max(18, Math.min(100, (1 - Math.abs(m.stance_width_norm - 0.85) / 0.9) * 100)));
+      const widthBar = m.stance_width_norm > 1.25 ? 'var(--coral)' : (m.stance_width_norm <= 0.88 ? 'var(--gold)' : 'var(--blue)');
+
+      const symPct = Math.round(Math.max(15, Math.min(100, (1 - m.knee_symmetry_deg / 28) * 100)));
+      const symBar = m.knee_symmetry_deg > 14 ? 'var(--coral)' : (m.knee_symmetry_deg <= 5 ? 'var(--gold)' : 'var(--blue)');
+
+      const compactPct = Math.round(Math.max(18, Math.min(100, ((1.02 - m.body_compactness) / 0.34) * 100)));
+      const compactBar = m.body_compactness > 0.91 ? 'var(--coral)' : (m.body_compactness <= 0.78 ? 'var(--gold)' : 'var(--blue)');
+
+      return [
+        { label: 'Угол коленей', val: `${Math.round(m.knee_angle_deg)}°`, pct: kneePct, bar: kneeStatus.bar, chip: kneeStatus },
+        { label: 'Наклон корпуса', val: `${Math.round(m.torso_lean_deg)}°`, pct: torsoPct, bar: torsoStatus.bar, chip: torsoStatus },
+        { label: 'Смещение ЦТ', val: Number(m.com_offset_norm).toFixed(2), pct: comBalancePct, bar: comStatus.bar, chip: comStatus },
+        { label: 'Перекос плеч', val: `${Math.round(m.shoulder_tilt_deg)}°`, pct: shPct, bar: shBar },
+        { label: 'Ширина стойки', val: Number(m.stance_width_norm).toFixed(2), pct: widthPct, bar: widthBar },
+        { label: 'Симметрия коленей', val: `${Math.round(m.knee_symmetry_deg)}°`, pct: symPct, bar: symBar },
+        { label: 'Собранность', val: Number(m.body_compactness).toFixed(2), pct: compactPct, bar: compactBar }
+      ];
+    }
+
+    function renderMlPanel(modeData) {
+      const m = modeData.metrics;
+      const confPct = Math.round(modeData.confidence * 100);
+      const isBlueVerdict = modeData.verdictType === 'group';
+
+      document.getElementById('vpStatusDot').className = 'dot ' + modeData.dotClass;
+      document.getElementById('vpStatusText').textContent = modeData.name;
+      document.getElementById('mlConfPill').textContent = `Точность ${confPct}%`;
+
+      const rows = buildMetricRows(m);
+      const list = document.getElementById('metricsList');
+      list.innerHTML = rows.map(r => `
+        <div class="metric-item">
+          <div class="metric-row">
+            <span class="metric-label">${r.label}</span>
+            <span class="metric-right num">
+              ${r.chip ? `<span class="status-chip ${r.chip.cls}">${r.chip.text}</span>` : ''}
+              <span>${r.val}</span>
+            </span>
+          </div>
+          <div class="metric-track">
+            <div class="metric-fill" style="width: ${r.pct}%; background-color: ${r.bar};"></div>
+          </div>
+        </div>
+      `).join('');
+
+      const vCard = document.getElementById('verdictCard');
+      vCard.classList.toggle('is-blue', isBlueVerdict);
+      document.getElementById('verdictBadge').className = 'format-pill ' + (isBlueVerdict ? 'format-pill--blue' : 'format-pill--gold');
+      document.getElementById('verdictBadge').innerHTML = `
+        <span class="dot ${isBlueVerdict ? 'dot--blue' : 'dot--gold'}"></span>
+        <span>${modeData.verdictLabel}</span>
+      `;
+      document.getElementById('verdictConfSmall').textContent = `${confPct}%`;
+      document.getElementById('verdictHeading').textContent = modeData.heading;
+      document.getElementById('verdictTip').textContent = modeData.tip;
+
+      const pickBtn = document.getElementById('pickProgramBtn');
+      pickBtn.className = 'btn-pill ' + (isBlueVerdict ? 'btn-blue' : 'btn-gold');
+
+      state.mlTarget = {
+        format: modeData.targetFormat,
+        programId: modeData.targetProgramId
+      };
+
+      if (mlSimAPI.setBiomechanics) {
+        mlSimAPI.setBiomechanics({
+          kneeAngleDeg: m.knee_angle_deg,
+          torsoLeanDeg: m.torso_lean_deg,
+          comOffset: m.com_offset_norm,
+          shoulderTiltDeg: m.shoulder_tilt_deg,
+          stanceWidth: m.stance_width_norm,
+          edgeAngleDeg: modeData.sim.edgeAngleDeg,
+          wedgeDeg: modeData.sim.wedgeDeg,
+          turnAmp: modeData.sim.turnAmp,
+          speed: modeData.sim.speed,
+          trackColor: modeData.sim.trackColor,
+          trackWidth: modeData.sim.trackWidth,
+          showErrors: modeData.sim.showErrors
+        });
+      }
+    }
+
+    function selectStanceMode(key) {
+      state.activeMode = key;
+      document.querySelectorAll('[data-mode]').forEach(btn => {
+        btn.classList.toggle('is-active', btn.dataset.mode === key);
+      });
+      renderMlPanel(STANCE_MODES[key]);
+    }
+
+    /* =========================================================================
+       КАТАЛОГ ПРОГРАММ, ФИЛЬТРЫ, QUICK VIEW, КОРЗИНА ЗАПИСИ
+       ========================================================================= */
+    function getFilteredPrograms() {
+      const { format, sport, level } = state.filters;
+      let list = PROGRAMS.filter(p => {
+        if (format !== 'all' && p.format !== format) return false;
+        if (sport !== 'all' && !p.sports.includes(sport)) return false;
+        if (level !== 'all' && !p.levels.includes(level)) return false;
+        return true;
+      });
+      if (state.sort === 'price-asc') {
+        list = [...list].sort((a, b) => a.durations[0].price - b.durations[0].price);
+      } else if (state.sort === 'price-desc') {
+        list = [...list].sort((a, b) => b.durations[0].price - a.durations[0].price);
+      }
+      return list;
+    }
+
+    function renderPrograms() {
+      const grid = document.getElementById('programsGrid');
+      const empty = document.getElementById('emptyState');
+      const items = getFilteredPrograms();
+      document.getElementById('programsCount').textContent = items.length;
+
+      if (!items.length) {
+        grid.innerHTML = '';
+        empty.style.display = 'block';
+        return;
+      }
+
+      empty.style.display = 'none';
+      grid.innerHTML = items.map(p => {
+        const isInd = p.format === 'individual';
+        const durKey = state.durations[p.id];
+        const activeDur = p.durations.find(d => d.key === durKey) || p.durations[0];
+
+        return `
+          <article id="prog-${p.id}" class="program-card">
+            <div class="program-photo" onclick="openQuickView('${p.id}')">
+              <img
+                src="${p.image}"
+                alt="${p.title}"
+                loading="lazy"
+                onerror="this.onerror=null;this.src='${FALLBACK_PHOTO}';"
+              />
+              <div class="program-photo-fade"></div>
+              <div class="program-badges">
+                <span class="badge-format ${isInd ? 'badge-format--gold' : 'badge-format--blue'}">${p.formatLabel}</span>
+                <span class="badge-sport">${p.sportLabel}</span>
+              </div>
+            </div>
+
+            <div class="program-body">
+              <div>
+                <div class="program-level">${p.levelLabel} &middot; ${isInd ? '1 на 1' : 'До 5 человек'}</div>
+                <h3 class="program-title">${p.title}</h3>
+                <p class="program-desc">${p.short}</p>
+              </div>
+
+              <div>
+                <div class="program-price-bar">
+                  <div class="dur-pills" role="group" aria-label="Длительность">
+                    ${p.durations.map(d => `
+                      <button
+                        type="button"
+                        class="dur-pill ${d.key === durKey ? 'is-active' : ''}"
+                        onclick="setProgramDuration('${p.id}', '${d.key}')"
+                      >${d.label}</button>
+                    `).join('')}
+                  </div>
+                  <span class="program-price num">${formatRub(activeDur.price)}</span>
+                </div>
+
+                <div class="program-actions">
+                  <button type="button" class="btn-card-sub" onclick="openQuickView('${p.id}')">Подробнее</button>
+                  <button type="button" class="btn-card-main ${isInd ? 'btn-gold' : 'btn-blue'}" onclick="addToBag('${p.id}')">Записаться</button>
+                </div>
+              </div>
+            </div>
+          </article>
+        `;
+      }).join('');
+    }
+
+    function setProgramDuration(id, key) {
+      state.durations[id] = key;
+      renderPrograms();
+    }
+
+    function setFilter(group, val) {
+      state.filters[group] = val;
+      const box = document.querySelector(`[data-filter="${group}"]`);
+      if (box) {
+        box.querySelectorAll('.chip').forEach(btn => {
+          btn.classList.toggle('is-active', btn.dataset.val === val);
+        });
+      }
+      renderPrograms();
+    }
+
+    function resetFilters() {
+      ['format', 'sport', 'level'].forEach(g => setFilter(g, 'all'));
+      state.sort = 'default';
+      document.getElementById('sortSelect').value = 'default';
+      renderPrograms();
+    }
+
+    function jumpToPrograms(format, highlightId = null) {
+      resetFilters();
+      setFilter('format', format);
+      document.getElementById('programs').scrollIntoView({ behavior: 'smooth', block: 'start' });
+
+      if (highlightId) {
+        setTimeout(() => {
+          document.querySelectorAll('.program-card').forEach(c => {
+            c.classList.remove('is-highlight-gold', 'is-highlight-blue');
+          });
+          const card = document.getElementById('prog-' + highlightId);
+          if (card) {
+            card.classList.add(format === 'individual' ? 'is-highlight-gold' : 'is-highlight-blue');
+            card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            setTimeout(() => card.classList.remove('is-highlight-gold', 'is-highlight-blue'), 4500);
+          }
+        }, 420);
+      }
+    }
+
+    // Просмотр увеличенного кадра с 24 точками YOLO11n-Pose
+    function openAnnotatedPreview() {
+      if (!state.lastAnnotatedUrl) return;
+      document.getElementById('qvBody').innerHTML = `
+        <div style="padding: 22px; display: flex; flex-direction: column; gap: 14px;">
+          <div>
+            <span class="format-pill format-pill--gold">
+              <span class="dot dot--gold"></span>
+              <span>YOLO11n-Pose &middot; 24 ключевые точки</span>
+            </span>
+          </div>
+          <div style="border-radius: 18px; overflow: hidden; background: #080A0F; display: flex; justify-content: center;">
+            <img src="${state.lastAnnotatedUrl}" alt="Кадр с 24 точками скелета" style="max-height: 70vh; width: auto; object-fit: contain;" />
+          </div>
+        </div>
+      `;
+      const ov = document.getElementById('qvOverlay');
+      ov.classList.add('is-open');
+      document.body.style.overflow = 'hidden';
+    }
+
+    // Quick View Modal
+    function openQuickView(id) {
+      const p = PROGRAMS.find(x => x.id === id);
+      if (!p) return;
+      const isInd = p.format === 'individual';
+      const barColor = isInd ? 'var(--gold)' : 'var(--blue)';
+      const durKey = state.durations[p.id];
+      const activeDur = p.durations.find(d => d.key === durKey) || p.durations[0];
+
+      document.getElementById('qvBody').innerHTML = `
+        <div class="qv-grid">
+          <div class="qv-photo">
+            <img src="${p.image}" alt="${p.title}" onerror="this.onerror=null;this.src='${FALLBACK_PHOTO}';" />
+          </div>
+          <div class="qv-content">
+            <div>
+              <span class="format-pill ${isInd ? 'format-pill--gold' : 'format-pill--blue'}">
+                <span class="dot ${isInd ? 'dot--gold' : 'dot--blue'}"></span>
+                <span>${p.formatLabel} &middot; ${p.sportLabel}</span>
+              </span>
+              <h3 style="font-size: 24px; font-weight: 700; letter-spacing: -0.02em; margin-top: 14px; line-height: 1.2;">${p.title}</h3>
+              <p style="font-size: 14.5px; color: var(--text-soft); margin-top: 12px; line-height: 1.6;">${p.full}</p>
+
+              <div class="skill-bars">
+                ${p.bars.map(b => `
+                  <div class="metric-item">
+                    <div class="metric-row">
+                      <span class="metric-label">${b.label}</span>
+                      <span class="num" style="font-weight: 600;">${b.val}%</span>
+                    </div>
+                    <div class="metric-track">
+                      <div class="metric-fill" data-target-w="${b.val}%" style="width: 0%; background-color: ${barColor};"></div>
+                    </div>
+                  </div>
+                `).join('')}
+              </div>
+
+              <div style="margin-top: 20px;">
+                <span class="filter-label">Выберите длительность</span>
+                <div class="dur-pills">
+                  ${p.durations.map(d => `
+                    <button
+                      type="button"
+                      class="dur-pill num ${d.key === durKey ? 'is-active' : ''}"
+                      style="height: 34px; padding: 0 14px;"
+                      onclick="setQvDuration('${p.id}', '${d.key}')"
+                    >${d.label} &middot; ${formatRub(d.price)}</button>
+                  `).join('')}
+                </div>
+              </div>
+            </div>
+
+            <div style="display: flex; align-items: center; justify-content: space-between; gap: 16px; padding-top: 18px; border-top: 1px solid var(--border);">
+              <div>
+                <div style="font-size: 12px; color: var(--text-muted);">Стоимость (${activeDur.label})</div>
+                <div class="num" style="font-size: 22px; font-weight: 700; color: var(--text);">${formatRub(activeDur.price)}</div>
+              </div>
+              <button
+                type="button"
+                class="btn-pill ${isInd ? 'btn-gold' : 'btn-blue'}"
+                onclick="addToBag('${p.id}'); closeQuickView(); openBookingDrawer();"
+              >Записаться</button>
+            </div>
+          </div>
+        </div>
+      `;
+
+      const ov = document.getElementById('qvOverlay');
+      ov.classList.add('is-open');
+      document.body.style.overflow = 'hidden';
+      requestAnimationFrame(() => {
+        ov.querySelectorAll('[data-target-w]').forEach(el => {
+          el.style.width = el.dataset.targetW;
+        });
+      });
+    }
+
+    function setQvDuration(id, key) {
+      state.durations[id] = key;
+      renderPrograms();
+      openQuickView(id);
+    }
+
+    function closeQuickView() {
+      document.getElementById('qvOverlay').classList.remove('is-open');
+      document.body.style.overflow = '';
+    }
+
+    // Booking Drawer
+    function addToBag(id) {
+      const durKey = state.durations[id] || '2h';
+      const existing = state.bag.find(i => i.id === id && i.durKey === durKey);
+      if (existing) existing.qty += 1;
+      else state.bag.push({ id, durKey, qty: 1 });
+      renderBag();
+      const prog = PROGRAMS.find(p => p.id === id);
+      showToast(`Добавлено: ${prog.title}`);
+    }
+
+    function changeQty(idx, delta) {
+      state.bag[idx].qty += delta;
+      if (state.bag[idx].qty <= 0) state.bag.splice(idx, 1);
+      renderBag();
+    }
+
+    function renderBag() {
+      const list = document.getElementById('bagList');
+      const totalEl = document.getElementById('bagTotal');
+      const form = document.getElementById('bookForm');
+      const count = state.bag.reduce((s, x) => s + x.qty, 0);
+
+      document.getElementById('bookCountHeader').textContent = count;
+      document.getElementById('bookCountMobile').textContent = count;
+
+      if (!state.bag.length) {
+        list.innerHTML = `
+          <div style="padding: 40px 18px; text-align: center; border-radius: 18px; border: 1px dashed var(--border);">
+            <div style="font-size: 15px; font-weight: 600; color: var(--text);">Пока ничего не выбрано</div>
+            <p style="font-size: 13.5px; color: var(--text-soft); margin-top: 6px;">Добавьте индивидуальный или групповой урок из каталога.</p>
+          </div>
+        `;
+        totalEl.textContent = '0 ₽';
+        form.classList.add('is-disabled');
+        return;
+      }
+
+      form.classList.remove('is-disabled');
+      let sum = 0;
+      list.innerHTML = state.bag.map((row, idx) => {
+        const p = PROGRAMS.find(x => x.id === row.id);
+        const d = p.durations.find(x => x.key === row.durKey);
+        const sub = d.price * row.qty;
+        sum += sub;
+        return `
+          <div class="bag-card">
+            <div>
+              <div style="font-size: 14.5px; font-weight: 600; color: var(--text);">${p.title}</div>
+              <div style="font-size: 12.5px; color: var(--text-soft); margin-top: 2px;">${p.formatLabel} &middot; ${d.label}</div>
+              <div class="num" style="font-size: 14.5px; font-weight: 700; margin-top: 6px; color: var(--text);">${formatRub(sub)}</div>
+            </div>
+            <div class="qty-pill">
+              <button type="button" onclick="changeQty(${idx}, -1)" aria-label="Уменьшить">&minus;</button>
+              <span class="num">${row.qty}</span>
+              <button type="button" onclick="changeQty(${idx}, 1)" aria-label="Увеличить">+</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+      totalEl.textContent = formatRub(sum);
+    }
+
+    function openBookingDrawer() {
+      document.getElementById('bookOverlay').classList.add('is-open');
+      document.body.style.overflow = 'hidden';
+    }
+
+    function closeBookingDrawer() {
+      document.getElementById('bookOverlay').classList.remove('is-open');
+      document.body.style.overflow = '';
+    }
+
+    /* =========================================================================
+       THREE.JS SCENE 1: ПЛАВНЫЕ АТМОСФЕРНЫЕ 3D-ГОРЫ В HERO
+       ========================================================================= */
+    function initHeroMountains() {
+      const canvas = document.getElementById('heroMountainCanvas');
+      if (!canvas || typeof THREE === 'undefined') return;
+
+      try {
+        const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+        renderer.setClearColor(0x0B0D12, 1);
+
+        const scene = new THREE.Scene();
+        scene.fog = new THREE.FogExp2(0x0B0D12, 0.022);
+
+        const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 180);
+        camera.position.set(0, 12.2, 28);
+
+        scene.add(new THREE.HemisphereLight(0x88B8E6, 0x0B0D12, 0.8));
+        const moonKey = new THREE.DirectionalLight(0xA9D2F5, 1.15);
+        moonKey.position.set(-20, 26, 16);
+        scene.add(moonKey);
+
+        const warmRim = new THREE.DirectionalLight(0xF2C94C, 0.55);
+        warmRim.position.set(24, 15, -20);
+        scene.add(warmRim);
+
+        function hash2(ix, iz) {
+          const s = Math.sin(ix * 127.1 + iz * 311.7) * 43758.5453;
+          return s - Math.floor(s);
+        }
+        function smoothNoise(x, z) {
+          const ix = Math.floor(x), iz = Math.floor(z);
+          const fx = x - ix, fz = z - iz;
+          const ux = fx * fx * (3 - 2 * fx);
+          const uz = fz * fz * (3 - 2 * fz);
+          const a = hash2(ix, iz), b = hash2(ix + 1, iz);
+          const c = hash2(ix, iz + 1), d = hash2(ix + 1, iz + 1);
+          return a + (b - a) * ux + (c - a) * uz + (a - b - c + d) * ux * uz;
+        }
+        function mountainHeight(x, z) {
+          let h = 0, amp = 7.0, freq = 0.048;
+          for (let o = 0; o < 4; o++) {
+            const n = smoothNoise(x * freq + 12.4, z * freq - 6.7);
+            const ridge = 1.0 - Math.abs(n * 2.0 - 1.0);
+            h += Math.pow(ridge, 1.65) * amp;
+            amp *= 0.5;
+            freq *= 2.02;
+          }
+          const valley = 0.42 + 0.58 * Math.min(1, Math.abs(x) / 15);
+          const backRise = THREE.MathUtils.clamp((-z + 18) / 36, 0.14, 1.32);
+          const frontSoft = THREE.MathUtils.clamp((24 - z) / 15, 0, 1);
+          return h * valley * backRise * frontSoft;
+        }
+
+        const geo = new THREE.PlaneGeometry(88, 58, 108, 72);
+        geo.rotateX(-Math.PI / 2);
+        const pos = geo.attributes.position;
+        const colors = new Float32Array(pos.count * 3);
+        const colBase = new THREE.Color(0x0E121B);
+        const colSlope = new THREE.Color(0x182132);
+        const colCrest = new THREE.Color(0x2F3F57);
+        const tmpCol = new THREE.Color();
+
+        for (let i = 0; i < pos.count; i++) {
+          const x = pos.getX(i);
+          const z = pos.getZ(i);
+          const y = mountainHeight(x, z);
+          pos.setY(i, y);
+
+          const t = THREE.MathUtils.clamp(y / 11.5, 0, 1);
+          if (t < 0.55) tmpCol.copy(colBase).lerp(colSlope, t / 0.55);
+          else tmpCol.copy(colSlope).lerp(colCrest, (t - 0.55) / 0.45);
+
+          colors[i * 3] = tmpCol.r;
+          colors[i * 3 + 1] = tmpCol.g;
+          colors[i * 3 + 2] = tmpCol.b;
+        }
+        geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+        geo.computeVertexNormals();
+
+        const mountainMat = new THREE.MeshStandardMaterial({
+          vertexColors: true,
+          roughness: 0.88,
+          metalness: 0.05,
+          flatShading: false
+        });
+        scene.add(new THREE.Mesh(geo, mountainMat));
+
+        function createElevationContours(geometry, levels, hexColor, opacity) {
+          const index = geometry.index;
+          const p = geometry.attributes.position;
+          const verts = [];
+          const tri = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
+          const hit = [];
+
+          for (let l = 0; l < levels.length; l++) {
+            const h = levels[l];
+            for (let i = 0; i < index.count; i += 3) {
+              tri[0].fromBufferAttribute(p, index.getX(i));
+              tri[1].fromBufferAttribute(p, index.getX(i + 1));
+              tri[2].fromBufferAttribute(p, index.getX(i + 2));
+              hit.length = 0;
+              for (let e = 0; e < 3; e++) {
+                const a = tri[e], b = tri[(e + 1) % 3];
+                if ((a.y < h && b.y >= h) || (b.y < h && a.y >= h)) {
+                  const f = (h - a.y) / (b.y - a.y + 1e-6);
+                  hit.push(a.x + (b.x - a.x) * f, h + 0.07, a.z + (b.z - a.z) * f);
+                }
+              }
+              if (hit.length === 6) verts.push(...hit);
+            }
+          }
+          const lg = new THREE.BufferGeometry();
+          lg.setAttribute('position', new THREE.Float32BufferAttribute(verts, 3));
+          return new THREE.LineSegments(
+            lg,
+            new THREE.LineBasicMaterial({ color: hexColor, transparent: true, opacity })
+          );
+        }
+
+        scene.add(createElevationContours(geo, [2.8, 4.8, 6.8], 0x6BBCEB, 0.24));
+        scene.add(createElevationContours(geo, [8.6, 10.4], 0xF2C94C, 0.34));
+
+        const snowCount = 190;
+        const snowPos = new Float32Array(snowCount * 3);
+        for (let i = 0; i < snowCount; i++) {
+          snowPos[i * 3]     = (Math.random() - 0.5) * 60;
+          snowPos[i * 3 + 1] = Math.random() * 24;
+          snowPos[i * 3 + 2] = (Math.random() - 0.5) * 44 + 4;
+        }
+        const snowGeo = new THREE.BufferGeometry();
+        snowGeo.setAttribute('position', new THREE.BufferAttribute(snowPos, 3));
+        const snowPoints = new THREE.Points(
+          snowGeo,
+          new THREE.PointsMaterial({ color: 0xDDE8F8, size: 0.14, transparent: true, opacity: 0.5 })
+        );
+        scene.add(snowPoints);
+
+        function resize() {
+          const w = canvas.parentElement.clientWidth;
+          const h = canvas.parentElement.clientHeight;
+          if (!w || !h) return;
+          camera.aspect = w / h;
+          camera.updateProjectionMatrix();
+          renderer.setSize(w, h, false);
+        }
+        new ResizeObserver(resize).observe(canvas.parentElement);
+        resize();
+
+        let tMx = 0, tMy = 0, cMx = 0, cMy = 0;
+        window.addEventListener('pointermove', (e) => {
+          tMx = (e.clientX / window.innerWidth - 0.5) * 2;
+          tMy = (e.clientY / window.innerHeight - 0.5) * 2;
+        }, { passive: true });
+
+        let visible = true;
+        new IntersectionObserver((entries) => {
+          visible = entries[0].isIntersecting;
+        }, { threshold: 0.02 }).observe(document.getElementById('formats'));
+
+        let t = 0;
+        function loop() {
+          requestAnimationFrame(loop);
+          if (!visible) return;
+          t += 0.0028;
+          cMx += (tMx - cMx) * 0.035;
+          cMy += (tMy - cMy) * 0.035;
+
+          const sp = snowGeo.attributes.position.array;
+          for (let i = 0; i < snowCount; i++) {
+            sp[i * 3]     += Math.sin(t * 2 + i) * 0.008;
+            sp[i * 3 + 1] -= 0.024;
+            if (sp[i * 3 + 1] < 0) sp[i * 3 + 1] = 24;
+          }
+          snowGeo.attributes.position.needsUpdate = true;
+
+          camera.position.x = Math.sin(t) * 3.0 + cMx * 2.5;
+          camera.position.y = 12.0 + Math.cos(t * 0.7) * 0.5 - cMy * 1.0;
+          camera.position.z = 27.8 + Math.cos(t * 0.45) * 1.1;
+          camera.lookAt(cMx * 1.1, 4.3, -4.5);
+
+          renderer.render(scene, camera);
+        }
+        loop();
+      } catch (err) {
+        console.error('Hero 3D error:', err);
+      }
+    }
+
+    /* =========================================================================
+       THREE.JS SCENE 2: ПЛАВНЫЙ 3D-СКЛОН И 24-ТОЧЕЧНЫЙ ML-ЛЫЖНИК
+       ========================================================================= */
+    const mlSimAPI = {
+      setBiomechanics: null,
+      setCameraPreset: null
+    };
+
+    function initMlSlopeSimulator() {
+      const canvas = document.getElementById('mlMountainCanvas');
+      const viewport = document.getElementById('mlViewport');
+      if (!canvas || typeof THREE === 'undefined') return;
+
+      try {
+        const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+        renderer.setClearColor(0x0B0D12, 1);
+
+        const scene = new THREE.Scene();
+        scene.fog = new THREE.FogExp2(0x0B0D12, 0.016);
+
+        const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 160);
+
+        scene.add(new THREE.HemisphereLight(0xD4E7FF, 0x111722, 0.95));
+        const sun = new THREE.DirectionalLight(0xFFF9EC, 1.2);
+        sun.position.set(16, 26, 14);
+        scene.add(sun);
+        const rim = new THREE.DirectionalLight(0x6BBCEB, 0.5);
+        rim.position.set(-18, 12, -16);
+        scene.add(rim);
+
+        const SLOPE_PITCH = 20 * Math.PI / 180;
+        const slopeGroup = new THREE.Group();
+        slopeGroup.rotation.x = SLOPE_PITCH;
+        scene.add(slopeGroup);
+
+        const TILE_LEN = 64;
+        const PISTE_HALF = 7.6;
+
+        function slopeHeight(x, z) {
+          const ax = Math.abs(x);
+          if (ax <= PISTE_HALF) return 0;
+          const k1 = (2 * Math.PI) / TILE_LEN;
+          const k2 = (4 * Math.PI) / TILE_LEN;
+          const side = ax - PISTE_HALF;
+          const ramp = Math.pow(side / 15.5, 1.35) * 13.5;
+          const sgn = x >= 0 ? 1 : -1;
+          const wave = Math.sin(z * k1 + sgn * 0.8) * Math.cos(x * 0.2) +
+                       Math.sin(z * k2 - x * 0.28) * 0.5;
+          return ramp + Math.abs(wave) * (1.1 + side * 0.24);
+        }
+
+        function createSlopeTile() {
+          const g = new THREE.Group();
+          const geo = new THREE.PlaneGeometry(54, TILE_LEN, 64, 52);
+          geo.rotateX(-Math.PI / 2);
+
+          const pos = geo.attributes.position;
+          const colors = new Float32Array(pos.count * 3);
+          const cPisteA = new THREE.Color(0x1D2534);
+          const cPisteB = new THREE.Color(0x253042);
+          const cSide = new THREE.Color(0x0E131C);
+          const cSnow = new THREE.Color(0x5B6E87);
+          const cTmp = new THREE.Color();
+
+          for (let i = 0; i < pos.count; i++) {
+            const x = pos.getX(i);
+            const z = pos.getZ(i);
+            const y = slopeHeight(x, z);
+            pos.setY(i, y);
+
+            if (Math.abs(x) <= PISTE_HALF) {
+              const cord = (Math.sin(x * 5.5) * 0.5 + 0.5) * 0.35;
+              cTmp.copy(cPisteA).lerp(cPisteB, cord);
+            } else {
+              const snowT = THREE.MathUtils.clamp((y - 2.0) / 9.5, 0, 1);
+              cTmp.copy(cSide).lerp(cSnow, snowT * 0.82);
+            }
+            colors[i * 3] = cTmp.r;
+            colors[i * 3 + 1] = cTmp.g;
+            colors[i * 3 + 2] = cTmp.b;
+          }
+          geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+          geo.computeVertexNormals();
+
+          g.add(new THREE.Mesh(
+            geo,
+            new THREE.MeshStandardMaterial({
+              vertexColors: true,
+              roughness: 0.9,
+              metalness: 0.03,
+              flatShading: false
+            })
+          ));
+
+          const borderVerts = [
+            -PISTE_HALF, 0.05, -TILE_LEN / 2, -PISTE_HALF, 0.05, TILE_LEN / 2,
+            PISTE_HALF, 0.05, -TILE_LEN / 2, PISTE_HALF, 0.05, TILE_LEN / 2
+          ];
+          const bGeo = new THREE.BufferGeometry();
+          bGeo.setAttribute('position', new THREE.Float32BufferAttribute(borderVerts, 3));
+          g.add(new THREE.LineSegments(
+            bGeo,
+            new THREE.LineBasicMaterial({ color: 0x6BBCEB, transparent: true, opacity: 0.36 })
+          ));
+
+          return g;
+        }
+
+        const tileA = createSlopeTile();
+        const tileB = createSlopeTile();
+        tileA.position.z = 0;
+        tileB.position.z = TILE_LEN;
+        slopeGroup.add(tileA, tileB);
+
+        const gates = [];
+        const poleGeo = new THREE.CylinderGeometry(0.042, 0.042, 1.95, 12);
+        const capGeo = new THREE.SphereGeometry(0.055, 10, 10);
+        const flagGeo = new THREE.PlaneGeometry(0.52, 0.34);
+
+        for (let i = 0; i < 8; i++) {
+          const isGold = i % 2 === 0;
+          const col = isGold ? 0xF2C94C : 0x6BBCEB;
+          const gate = new THREE.Group();
+          const pMat = new THREE.MeshStandardMaterial({ color: col, roughness: 0.45 });
+
+          const pole = new THREE.Mesh(poleGeo, pMat);
+          pole.position.y = 0.975;
+          gate.add(pole);
+
+          const cap = new THREE.Mesh(capGeo, pMat);
+          cap.position.y = 1.95;
+          gate.add(cap);
+
+          const flag = new THREE.Mesh(
+            flagGeo,
+            new THREE.MeshBasicMaterial({ color: col, side: THREE.DoubleSide, transparent: true, opacity: 0.82 })
+          );
+          flag.position.set(isGold ? -0.28 : 0.28, 1.68, 0);
+          gate.add(flag);
+
+          gate.position.set(isGold ? 4.4 : -4.4, 0, -28 + i * 8);
+          slopeGroup.add(gate);
+          gates.push(gate);
+        }
+
+        const limbGeo = new THREE.CylinderGeometry(0.036, 0.036, 1, 12);
+        const stickGeo = new THREE.CylinderGeometry(0.012, 0.012, 1, 8);
+        const jointGeo = new THREE.SphereGeometry(0.056, 14, 14);
+        const headGeo = new THREE.SphereGeometry(0.145, 18, 18);
+        const skiBaseGeo = new THREE.BoxGeometry(0.115, 0.024, 1.88);
+        const skiStripeGeo = new THREE.BoxGeometry(0.052, 0.028, 1.48);
+        const warnRingGeo = new THREE.TorusGeometry(0.18, 0.016, 10, 28);
+
+        const _up = new THREE.Vector3(0, 1, 0);
+        const _dir = new THREE.Vector3();
+        const _mid = new THREE.Vector3();
+
+        function orientLimb(mesh, a, b) {
+          _dir.subVectors(b, a);
+          const len = _dir.length();
+          if (len < 0.001) { mesh.visible = false; return; }
+          mesh.visible = true;
+          _mid.addVectors(a, b).multiplyScalar(0.5);
+          mesh.position.copy(_mid);
+          mesh.scale.set(1, len, 1);
+          _dir.normalize();
+          mesh.quaternion.setFromUnitVectors(_up, _dir);
+        }
+
+        const BONES = [
+          [0, 1], [1, 2], [2, 3], [3, 4],
+          [1, 6], [6, 7], [7, 8],
+          [2, 6], [1, 10], [1, 13], [10, 13],
+          [10, 11], [11, 12],
+          [13, 14], [14, 15]
+        ];
+
+        function createSkierRig(isGhost) {
+          const group = new THREE.Group();
+          const jointMat = isGhost
+            ? new THREE.MeshBasicMaterial({ color: 0xF2C94C, transparent: true, opacity: 0.44 })
+            : new THREE.MeshStandardMaterial({ color: 0xF2C94C, roughness: 0.38, metalness: 0.15 });
+
+          const boneMat = isGhost
+            ? new THREE.MeshBasicMaterial({ color: 0xF2C94C, transparent: true, opacity: 0.24 })
+            : new THREE.MeshStandardMaterial({ color: 0xE6ECF5, roughness: 0.48, metalness: 0.12 });
+
+          const skiMat = isGhost
+            ? new THREE.MeshBasicMaterial({ color: 0xF2C94C, transparent: true, opacity: 0.28 })
+            : new THREE.MeshStandardMaterial({ color: 0x10141D, roughness: 0.4, metalness: 0.25 });
+
+          const stripeMat = isGhost
+            ? new THREE.MeshBasicMaterial({ color: 0xF2C94C, transparent: true, opacity: 0.5 })
+            : new THREE.MeshBasicMaterial({ color: 0xF2C94C });
+
+          const poleMat = isGhost
+            ? new THREE.MeshBasicMaterial({ color: 0xF2C94C, transparent: true, opacity: 0.22 })
+            : new THREE.MeshBasicMaterial({ color: 0x9AA6B8 });
+
+          const pts = Array.from({ length: 24 }, () => new THREE.Vector3());
+          const joints = [];
+          for (let i = 0; i < 24; i++) {
+            const isHead = i === 0;
+            const mat = isHead && !isGhost
+              ? new THREE.MeshStandardMaterial({ color: 0x1C2333, roughness: 0.42 })
+              : (!isGhost && i >= 16 ? new THREE.MeshBasicMaterial({ color: 0x6BBCEB }) : jointMat);
+            const m = new THREE.Mesh(isHead ? headGeo : jointGeo, mat);
+            if (!isGhost && i >= 16) m.scale.setScalar(0.62);
+            group.add(m);
+            joints.push(m);
+          }
+
+          const bones = BONES.map(() => {
+            const m = new THREE.Mesh(limbGeo, boneMat);
+            group.add(m);
+            return m;
+          });
+
+          const rPole = new THREE.Mesh(stickGeo, poleMat);
+          const lPole = new THREE.Mesh(stickGeo, poleMat);
+          group.add(rPole, lPole);
+
+          function buildSki() {
+            const sg = new THREE.Group();
+            sg.add(new THREE.Mesh(skiBaseGeo, skiMat));
+            sg.add(new THREE.Mesh(skiStripeGeo, stripeMat));
+            return sg;
+          }
+          const rSki = buildSki();
+          const lSki = buildSki();
+          group.add(rSki, lSki);
+
+          const warnRings = [];
+          if (!isGhost) {
+            const wMat = new THREE.MeshBasicMaterial({ color: 0xF07167, transparent: true, opacity: 0.88 });
+            for (let i = 0; i < 3; i++) {
+              const r = new THREE.Mesh(warnRingGeo, wMat);
+              r.visible = false;
+              group.add(r);
+              warnRings.push(r);
+            }
+          }
+
+          return {
+            group,
+            update(phase, params, sec) {
+              const {
+                kneeAngleDeg, torsoLeanDeg, comOffset, shoulderTiltDeg,
+                stanceWidth, edgeAngleDeg, wedgeDeg, turnAmp, speed, showErrors
+              } = params;
+
+              const xCenter = Math.sin(phase) * turnAmp;
+              const vx = Math.cos(phase) * turnAmp * 1.42;
+              const yaw = Math.atan2(vx, speed * 0.72);
+              const turnDir = -Math.sin(phase);
+
+              const flex = THREE.MathUtils.clamp((178 - kneeAngleDeg) / 68, 0.05, 1.0);
+              const stanceHalf = THREE.MathUtils.clamp(stanceWidth * 0.20, 0.14, 0.36);
+
+              const edgeRad = (edgeAngleDeg * Math.PI / 180) * turnDir;
+              const angulation = flex * 0.42 * turnDir;
+              const backseatZ = -(comOffset - 0.12) * 1.35;
+              const kneeFwd = 0.04 + flex * 0.30 + Math.min(0, backseatZ * 0.45);
+              const hipH = 0.96 - flex * 0.28;
+              const kneeH = 0.48 - flex * 0.07;
+
+              const cosY = Math.cos(yaw), sinY = Math.sin(yaw);
+              function toSlope(lx, ly, lz, out) {
+                out.set(xCenter + lx * cosY + lz * sinY, ly, -lx * sinY + lz * cosY);
+                return out;
+              }
+
+              toSlope(-stanceHalf, 0.08, 0.0, pts[12]);
+              toSlope(stanceHalf, 0.08, 0.0, pts[15]);
+
+              const kneeLat = angulation * 0.55;
+              toSlope(-stanceHalf + kneeLat, kneeH, kneeFwd, pts[11]);
+              toSlope(stanceHalf + kneeLat, kneeH, kneeFwd, pts[14]);
+
+              const hipLat = angulation * 1.15;
+              toSlope(hipLat - 0.14, hipH, backseatZ, pts[10]);
+              toSlope(hipLat + 0.14, hipH, backseatZ, pts[13]);
+
+              const torsoFwd = (torsoLeanDeg * Math.PI / 180) * 0.72;
+              const torsoLen = 0.56;
+              const counterX = hipLat - turnDir * (flex * 0.16);
+              const neckZ = backseatZ + Math.sin(torsoFwd) * torsoLen * (backseatZ < -0.15 ? 0.35 : 1.0);
+              const neckY = hipH + Math.cos(torsoFwd) * torsoLen;
+
+              toSlope(counterX, neckY, neckZ, pts[1]);
+              toSlope(counterX, neckY + 0.22, neckZ + 0.03, pts[0]);
+
+              const shRad = (shoulderTiltDeg * Math.PI / 180) * turnDir;
+              const shDy = Math.sin(shRad) * 0.22;
+              toSlope(counterX - 0.22, neckY - 0.04 - shDy, neckZ, pts[2]);
+              toSlope(counterX + 0.22, neckY - 0.04 + shDy, neckZ, pts[6]);
+
+              const armFwd = backseatZ < -0.15 ? 0.12 : 0.36;
+              toSlope(counterX - 0.34, neckY - 0.24 - shDy, neckZ + armFwd * 0.6, pts[3]);
+              toSlope(counterX - 0.38, neckY - 0.34 - shDy, neckZ + armFwd + 0.14, pts[4]);
+              toSlope(counterX + 0.34, neckY - 0.24 + shDy, neckZ + armFwd * 0.6, pts[7]);
+              toSlope(counterX + 0.38, neckY - 0.34 + shDy, neckZ + armFwd + 0.14, pts[8]);
+
+              toSlope(counterX - 0.52, 0.16, neckZ - 0.52, pts[5]);
+              toSlope(counterX + 0.52, 0.16, neckZ - 0.52, pts[9]);
+
+              const wedgeRad = wedgeDeg * Math.PI / 180;
+              const halfSki = 0.94;
+              const rYaw = yaw + wedgeRad;
+              const lYaw = yaw - wedgeRad;
+
+              rSki.position.set(pts[12].x, 0.034, pts[12].z);
+              rSki.rotation.set(0, rYaw, -edgeRad, 'YXZ');
+              lSki.position.set(pts[15].x, 0.034, pts[15].z);
+              lSki.rotation.set(0, lYaw, -edgeRad, 'YXZ');
+
+              pts[16].set(pts[12].x + Math.sin(rYaw) * halfSki, 0.05, pts[12].z + Math.cos(rYaw) * halfSki);
+              pts[17].set(pts[12].x - Math.sin(rYaw) * halfSki, 0.03, pts[12].z - Math.cos(rYaw) * halfSki);
+              pts[18].set(pts[15].x + Math.sin(lYaw) * halfSki, 0.05, pts[15].z + Math.cos(lYaw) * halfSki);
+              pts[19].set(pts[15].x - Math.sin(lYaw) * halfSki, 0.03, pts[15].z - Math.cos(lYaw) * halfSki);
+              pts[20].copy(pts[16]); pts[21].copy(pts[17]);
+              pts[22].copy(pts[18]); pts[23].copy(pts[19]);
+
+              for (let i = 0; i < 24; i++) joints[i].position.copy(pts[i]);
+              for (let i = 0; i < BONES.length; i++) orientLimb(bones[i], pts[BONES[i][0]], pts[BONES[i][1]]);
+              orientLimb(rPole, pts[4], pts[5]);
+              orientLimb(lPole, pts[8], pts[9]);
+
+              if (warnRings.length) {
+                const pulse = 1 + Math.sin(sec * 4.5) * 0.09;
+                warnRings.forEach(r => { r.visible = showErrors; });
+                if (showErrors) {
+                  warnRings[0].position.copy(pts[11]);
+                  warnRings[1].position.copy(pts[14]);
+                  warnRings[2].position.addVectors(pts[10], pts[13]).multiplyScalar(0.5);
+                  warnRings.forEach(r => {
+                    r.scale.setScalar(pulse);
+                    r.lookAt(camera.position);
+                  });
+                }
+              }
+
+              return {
+                xCenter,
+                rFoot: pts[12],
+                lFoot: pts[15],
+                turnDir,
+                edgeNow: Math.abs(edgeAngleDeg * turnDir)
+              };
+            }
+          };
+        }
+
+        const mainSkier = createSkierRig(false);
+        const ghostSkier = createSkierRig(true);
+        slopeGroup.add(mainSkier.group, ghostSkier.group);
+
+        const TRACK_N = 88;
+        function createTrack(hexColor, opacity) {
+          const verts = new Float32Array(TRACK_N * 6);
+          const idx = [];
+          for (let i = 0; i < TRACK_N - 1; i++) {
+            const a = i * 2, b = i * 2 + 1, c = (i + 1) * 2, d = (i + 1) * 2 + 1;
+            idx.push(a, b, c, b, d, c);
+          }
+          const geo = new THREE.BufferGeometry();
+          geo.setAttribute('position', new THREE.BufferAttribute(verts, 3));
+          geo.setIndex(idx);
+          const mat = new THREE.MeshBasicMaterial({
+            color: hexColor,
+            side: THREE.DoubleSide,
+            transparent: true,
+            opacity
+          });
+          const mesh = new THREE.Mesh(geo, mat);
+          mesh.frustumCulled = false;
+          const history = Array.from({ length: TRACK_N }, () => ({ x: 0, z: 0, w: 0.08 }));
+          return { mesh, geo, mat, history };
+        }
+
+        const trackR = createTrack(0xF07167, 0.62);
+        const trackL = createTrack(0xF07167, 0.62);
+        const ghostTrackR = createTrack(0xF2C94C, 0.34);
+        const ghostTrackL = createTrack(0xF2C94C, 0.34);
+        slopeGroup.add(trackR.mesh, trackL.mesh, ghostTrackR.mesh, ghostTrackL.mesh);
+
+        function updateTrack(tr, x, z, w, dz) {
+          for (let i = TRACK_N - 1; i > 0; i--) {
+            tr.history[i].x = tr.history[i - 1].x;
+            tr.history[i].z = tr.history[i - 1].z - dz;
+            tr.history[i].w = tr.history[i - 1].w;
+          }
+          tr.history[0].x = x;
+          tr.history[0].z = z;
+          tr.history[0].w = w;
+
+          const p = tr.geo.attributes.position.array;
+          for (let i = 0; i < TRACK_N; i++) {
+            const h = tr.history[i];
+            const hw = h.w * 0.5;
+            p[i * 6] = h.x - hw; p[i * 6 + 1] = 0.032; p[i * 6 + 2] = h.z;
+            p[i * 6 + 3] = h.x + hw; p[i * 6 + 4] = 0.032; p[i * 6 + 5] = h.z;
+          }
+          tr.geo.attributes.position.needsUpdate = true;
+        }
+
+        const SPRAY_N = 130;
+        const sprayPos = new Float32Array(SPRAY_N * 3);
+        const sprayVel = Array.from({ length: SPRAY_N }, () => ({ vx: 0, vy: 0, vz: 0, life: 0 }));
+        const sprayGeo = new THREE.BufferGeometry();
+        sprayGeo.setAttribute('position', new THREE.BufferAttribute(sprayPos, 3));
+        const sprayMesh = new THREE.Points(
+          sprayGeo,
+          new THREE.PointsMaterial({ color: 0xE6EEF8, size: 0.13, transparent: true, opacity: 0.65 })
+        );
+        sprayMesh.frustumCulled = false;
+        slopeGroup.add(sprayMesh);
+        let sprayIdx = 0;
+
+        function modeToParams(mode) {
+          return {
+            kneeAngleDeg: mode.metrics.knee_angle_deg,
+            torsoLeanDeg: mode.metrics.torso_lean_deg,
+            comOffset: mode.metrics.com_offset_norm,
+            shoulderTiltDeg: mode.metrics.shoulder_tilt_deg,
+            stanceWidth: mode.metrics.stance_width_norm,
+            edgeAngleDeg: mode.sim.edgeAngleDeg,
+            wedgeDeg: mode.sim.wedgeDeg,
+            turnAmp: mode.sim.turnAmp,
+            speed: mode.sim.speed,
+            trackColor: mode.sim.trackColor,
+            trackWidth: mode.sim.trackWidth,
+            showErrors: mode.sim.showErrors
+          };
+        }
+
+        const ghostIdealParams = modeToParams(STANCE_MODES.pro);
+        let targetParams = modeToParams(STANCE_MODES.error);
+        const curParams = { ...targetParams };
+
+        mlSimAPI.setBiomechanics = (p) => {
+          targetParams = { ...p };
+          trackR.mat.color.setHex(p.trackColor);
+          trackL.mat.color.setHex(p.trackColor);
+        };
+
+        const cam = { az: 0.56, el: 0.29, dist: 7.5, tAz: 0.56, tEl: 0.29, tDist: 7.5 };
+        const PRESETS = {
+          free: { az: 0.56, el: 0.29, dist: 7.5 },
+          side: { az: 1.48, el: 0.18, dist: 5.8 },
+          rear: { az: Math.PI, el: 0.34, dist: 7.8 },
+          top:  { az: 0.05, el: 1.24, dist: 12.2 }
+        };
+
+        mlSimAPI.setCameraPreset = (key) => {
+          const p = PRESETS[key] || PRESETS.free;
+          cam.tAz = p.az;
+          cam.tEl = p.el;
+          cam.tDist = p.dist;
+        };
+
+        let dragging = false, lx = 0, ly = 0, touchOrbit = false;
+        const orbitBtn = document.getElementById('orbitTouchBtn');
+        orbitBtn.addEventListener('click', () => {
+          touchOrbit = !touchOrbit;
+          orbitBtn.classList.toggle('is-active', touchOrbit);
+          viewport.classList.toggle('is-orbit-touch', touchOrbit);
+          orbitBtn.textContent = touchOrbit ? '3D-вращение: вкл' : '3D-вращение: выкл';
+        });
+
+        viewport.addEventListener('pointerdown', (e) => {
+          if (e.target.closest('button') || e.target.closest('#uploadPip')) return;
+          if (e.pointerType === 'touch' && !touchOrbit) return;
+          dragging = true;
+          lx = e.clientX;
+          ly = e.clientY;
+          viewport.setPointerCapture(e.pointerId);
+          setCameraPresetUI('free', false);
+        });
+
+        viewport.addEventListener('pointermove', (e) => {
+          if (!dragging) return;
+          cam.tAz -= (e.clientX - lx) * 0.008;
+          cam.tEl = THREE.MathUtils.clamp(cam.tEl + (e.clientY - ly) * 0.006, 0.08, 1.38);
+          lx = e.clientX;
+          ly = e.clientY;
+        });
+
+        const endDrag = () => { dragging = false; };
+        viewport.addEventListener('pointerup', endDrag);
+        viewport.addEventListener('pointercancel', endDrag);
+
+        viewport.addEventListener('wheel', (e) => {
+          e.preventDefault();
+          cam.tDist = THREE.MathUtils.clamp(cam.tDist + e.deltaY * 0.006, 4.2, 16.0);
+        }, { passive: false });
+
+        function resize() {
+          const w = viewport.clientWidth;
+          const h = viewport.clientHeight;
+          if (!w || !h) return;
+          camera.aspect = w / h;
+          camera.updateProjectionMatrix();
+          renderer.setSize(w, h, false);
+        }
+        new ResizeObserver(resize).observe(viewport);
+        resize();
+
+        let simVisible = true;
+        new IntersectionObserver((entries) => {
+          simVisible = entries[0].isIntersecting;
+        }, { threshold: 0.05 }).observe(document.getElementById('ml-lab'));
+
+        const angleChip = document.getElementById('vpAngleChip');
+        let phase = 0, lastNow = performance.now(), hudTimer = 0;
+
+        function frame(now) {
+          requestAnimationFrame(frame);
+          const rawDt = Math.min((now - lastNow) / 1000, 0.05);
+          lastNow = now;
+          if (!simVisible) return;
+
+          const dt = state.simPlaying ? rawDt * (state.simSlowMo ? 0.35 : 1.0) : 0;
+          const kLerp = Math.min(1, rawDt * 6);
+          ['kneeAngleDeg', 'torsoLeanDeg', 'comOffset', 'shoulderTiltDeg', 'stanceWidth', 'edgeAngleDeg', 'wedgeDeg', 'turnAmp', 'speed', 'trackWidth'].forEach(k => {
+            curParams[k] += (targetParams[k] - curParams[k]) * kLerp;
+          });
+          curParams.showErrors = targetParams.showErrors;
+
+          const dz = curParams.speed * dt;
+          phase += dt * 1.4;
+
+          tileA.position.z -= dz;
+          tileB.position.z -= dz;
+          if (tileA.position.z <= -TILE_LEN) tileA.position.z += TILE_LEN * 2;
+          if (tileB.position.z <= -TILE_LEN) tileB.position.z += TILE_LEN * 2;
+
+          for (let i = 0; i < gates.length; i++) {
+            gates[i].position.z -= dz;
+            if (gates[i].position.z < -32) gates[i].position.z += 64;
+          }
+
+          const out = mainSkier.update(phase, curParams, now * 0.001);
+          const showGhost = state.showGhost && state.activeMode !== 'pro';
+          ghostSkier.group.visible = showGhost;
+          ghostTrackR.mesh.visible = showGhost;
+          ghostTrackL.mesh.visible = showGhost;
+
+          let gOut = null;
+          if (showGhost) gOut = ghostSkier.update(phase, ghostIdealParams, now * 0.001);
+
+          if (dt > 0) {
+            updateTrack(trackR, out.rFoot.x, out.rFoot.z, curParams.trackWidth, dz);
+            updateTrack(trackL, out.lFoot.x, out.lFoot.z, curParams.trackWidth, dz);
+            if (gOut) {
+              updateTrack(ghostTrackR, gOut.rFoot.x, gOut.rFoot.z, ghostIdealParams.trackWidth, dz);
+              updateTrack(ghostTrackL, gOut.lFoot.x, gOut.lFoot.z, ghostIdealParams.trackWidth, dz);
+            }
+
+            const spray = Math.abs(out.turnDir) * (curParams.edgeAngleDeg / 48);
+            if (spray > 0.25) {
+              const burst = spray > 0.7 ? 3 : 1;
+              const foot = out.turnDir > 0 ? out.rFoot : out.lFoot;
+              for (let b = 0; b < burst; b++) {
+                const i = sprayIdx % SPRAY_N;
+                sprayIdx++;
+                sprayPos[i * 3]     = foot.x + (Math.random() - 0.5) * 0.18;
+                sprayPos[i * 3 + 1] = 0.08 + Math.random() * 0.1;
+                sprayPos[i * 3 + 2] = foot.z - 0.35;
+                sprayVel[i].vx = -out.turnDir * (1.1 + Math.random() * 2.0);
+                sprayVel[i].vy = 0.9 + Math.random() * 1.6;
+                sprayVel[i].vz = -curParams.speed * 0.72;
+                sprayVel[i].life = 0.45 + Math.random() * 0.35;
+              }
+            }
+
+            for (let i = 0; i < SPRAY_N; i++) {
+              const v = sprayVel[i];
+              if (v.life > 0) {
+                v.life -= dt;
+                v.vy -= 4.6 * dt;
+                sprayPos[i * 3]     += v.vx * dt;
+                sprayPos[i * 3 + 1] = Math.max(0.03, sprayPos[i * 3 + 1] + v.vy * dt);
+                sprayPos[i * 3 + 2] += v.vz * dt;
+              } else {
+                sprayPos[i * 3 + 1] = -10;
+              }
+            }
+            sprayGeo.attributes.position.needsUpdate = true;
+          }
+
+          hudTimer += rawDt;
+          if (hudTimer > 0.14) {
+            hudTimer = 0;
+            angleChip.textContent = `Закантовка ${Math.round(out.edgeNow)}° · Уклон 20°`;
+          }
+
+          cam.az += (cam.tAz - cam.az) * 0.08;
+          cam.el += (cam.tEl - cam.el) * 0.08;
+          cam.dist += (cam.tDist - cam.dist) * 0.08;
+
+          const focus = new THREE.Vector3(out.xCenter * 0.35, 0.95, 0).applyMatrix4(slopeGroup.matrixWorld);
+          camera.position.set(
+            focus.x + Math.sin(cam.az) * Math.cos(cam.el) * cam.dist,
+            Math.max(0.8, focus.y + Math.sin(cam.el) * cam.dist),
+            focus.z + Math.cos(cam.az) * Math.cos(cam.el) * cam.dist
+          );
+          camera.lookAt(focus);
+          renderer.render(scene, camera);
+        }
+
+        requestAnimationFrame(frame);
+      } catch (err) {
+        console.error('ML 3D Slope error:', err);
+      }
+    }
+
+    function setCameraPresetUI(preset, move = true) {
+      state.camPreset = preset;
+      document.querySelectorAll('[data-cam]').forEach(b => {
+        b.classList.toggle('is-active', b.dataset.cam === preset);
+      });
+      if (move && mlSimAPI.setCameraPreset) mlSimAPI.setCameraPreset(preset);
+    }
+
+    /* =========================================================================
+       ЗАГРУЗКА ФАЙЛА И ИНТЕГРАЦИЯ С POST /api/analyze (best.pt + stance_classifier.joblib)
+       ========================================================================= */
+    async function handleFileUpload(file) {
+      if (!file) return;
+      document.getElementById('uploadSub').textContent = `${file.name} (${(file.size / 1e6).toFixed(2)} МБ)`;
+
+      const pip = document.getElementById('uploadPip');
+      const pipImg = document.getElementById('pipImg');
+      const pipVideo = document.getElementById('pipVideo');
+      if (state.lastPipUrl) URL.revokeObjectURL(state.lastPipUrl);
+      const objUrl = URL.createObjectURL(file);
+      state.lastPipUrl = objUrl;
+      state.lastAnnotatedUrl = null;
+      document.getElementById('pipName').textContent = file.name.slice(0, 18);
+
+      const isVideo = file.type.startsWith('video/') || /\.(mp4|mov|webm|avi|mkv|m4v)$/i.test(file.name);
+      if (isVideo) {
+        pipImg.style.display = 'none';
+        pipVideo.style.display = 'block';
+        pipVideo.src = objUrl;
+        pipVideo.play().catch(() => {});
+      } else {
+        pipVideo.pause();
+        pipVideo.style.display = 'none';
+        pipImg.style.display = 'block';
+        pipImg.src = objUrl;
+      }
+      pip.classList.add('is-visible');
+
+      const loader = document.getElementById('vpLoader');
+      const loaderText = document.getElementById('vpLoaderText');
+      loader.classList.add('is-active');
+      const t0 = performance.now();
+      const tick = setInterval(() => {
+        const s = ((performance.now() - t0) / 1000).toFixed(0);
+        if (loaderText) {
+          loaderText.textContent = isVideo
+            ? `YOLO11n-Pose анализирует видео… ${s} с`
+            : `Анализируем 24 ключевые точки стойки… ${s} с`;
+        }
+      }, 300);
+
+      const fd = new FormData();
+      fd.append('file', file);
+      fd.append('sport', state.uploadSport);
+
+      try {
+        const ctrl = new AbortController();
+        const timeout = setTimeout(() => ctrl.abort(), 180000);
+        const res = await fetch(ANALYZE_URL, { method: 'POST', body: fd, signal: ctrl.signal });
+        clearTimeout(timeout);
+
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          const detail = data.detail || `Ошибка сервера (${res.status})`;
+          document.getElementById('apiDot').className = 'dot dot--coral';
+          document.getElementById('apiNote').textContent = detail;
+          showToast(detail);
+          return;
+        }
+
+        const key = data.lesson_type === 'group'
+          ? 'base'
+          : (data.lesson_type === 'pro_carving' ? 'pro' : 'error');
+        const base = STANCE_MODES[key];
+        const m = { ...base.metrics, ...(data.metrics || {}) };
+        const flex = Math.max(0.1, Math.min(1.0, (178 - m.knee_angle_deg) / 60));
+
+        if (data.annotated_image_url) {
+          state.lastAnnotatedUrl = data.annotated_image_url;
+          pipVideo.pause();
+          pipVideo.style.display = 'none';
+          pipImg.style.display = 'block';
+          pipImg.src = data.annotated_image_url;
+          document.getElementById('pipName').textContent = '24 точки · увеличить';
+        }
+
+        state.activeMode = 'custom';
+        document.querySelectorAll('[data-mode]').forEach(b => b.classList.remove('is-active'));
+        renderMlPanel({
+          ...base,
+          name: `Ваш разбор · ${state.uploadSport === 'ski' ? 'Лыжи' : 'Сноуборд'}`,
+          verdictType: data.lesson_type || base.verdictType,
+          verdictLabel: data.verdict_chip || base.verdictLabel,
+          heading: data.verdict_title || base.heading,
+          confidence: data.confidence ?? base.confidence,
+          tip: data.tip || (Array.isArray(data.tips) && data.tips[0]) || base.tip,
+          targetFormat: data.target_format || base.targetFormat,
+          targetProgramId: data.target_program_id || base.targetProgramId,
+          metrics: m,
+          sim: {
+            ...base.sim,
+            edgeAngleDeg: Math.round(12 + flex * 46),
+            wedgeDeg: m.knee_angle_deg > 154 ? 9 : (m.knee_angle_deg > 140 ? 2 : 0),
+            showErrors: m.knee_angle_deg > 154 || m.com_offset_norm > 0.25
+          }
+        });
+
+        const probs = data.probabilities || {};
+        const pInd = Math.round((probs.individual || 0) * 100);
+        const pGrp = Math.round((probs.group || 0) * 100);
+        const pPro = Math.round((probs.pro_carving || 0) * 100);
+        const sec = data.timing_ms ? `${(data.timing_ms / 1000).toFixed(1)} с` : '';
+        document.getElementById('apiDot').className = 'dot dot--green';
+        document.getElementById('apiNote').textContent =
+          `${data.model?.file || 'best.pt'} + ${data.classifier_used || 'stance_classifier.joblib'} · Инд ${pInd}% · Гр ${pGrp}% · Pro ${pPro}% · ${sec}`;
+        showToast('Разбор стойки готов');
+      } catch (err) {
+        if (err.name === 'AbortError') {
+          document.getElementById('apiDot').className = 'dot dot--coral';
+          document.getElementById('apiNote').textContent = 'Превышено время ожидания анализа. Попробуйте более короткое видео.';
+          showToast('Таймаут анализа видео');
+          return;
+        }
+        await new Promise(r => setTimeout(r, 700));
+        const pick = (file.size + file.name.length * 13) % 3;
+        const key = pick === 0 ? 'error' : (pick === 1 ? 'base' : 'pro');
+        const base = STANCE_MODES[key];
+        const delta = (file.size % 7) - 3;
+
+        state.activeMode = key;
+        document.querySelectorAll('[data-mode]').forEach(b => b.classList.toggle('is-active', b.dataset.mode === key));
+        renderMlPanel({
+          ...base,
+          name: `Демо-анализ · ${state.uploadSport === 'ski' ? 'Лыжи' : 'Сноуборд'}`,
+          metrics: {
+            ...base.metrics,
+            knee_angle_deg: Math.max(114, Math.min(175, base.metrics.knee_angle_deg + delta)),
+            torso_lean_deg: Math.max(8, Math.min(38, base.metrics.torso_lean_deg - Math.round(delta * 0.5)))
+          }
+        });
+        document.getElementById('apiDot').className = 'dot dot--gold';
+        document.getElementById('apiNote').textContent = 'Локальный сервер /api/analyze не запущен — показана офлайн 3D-симуляция';
+        showToast('Стойка перенесена на 3D-склон (офлайн-превью)');
+      } finally {
+        clearInterval(tick);
+        if (loaderText) loaderText.textContent = 'Анализируем 24 ключевые точки стойки...';
+        loader.classList.remove('is-active');
+        document.getElementById('mlFileInput').value = '';
+      }
+    }
+
+    /* =========================================================================
+       ПРИВЯЗКА СОБЫТИЙ И СТАРТ
+       ========================================================================= */
+    function initEvents() {
+      document.querySelectorAll('[data-filter]').forEach(groupEl => {
+        const group = groupEl.dataset.filter;
+        groupEl.querySelectorAll('.chip').forEach(btn => {
+          btn.addEventListener('click', () => setFilter(group, btn.dataset.val));
+        });
+      });
+
+      document.getElementById('toggleFiltersBtn').addEventListener('click', () => {
+        const fg = document.getElementById('filterGroups');
+        const hidden = fg.classList.toggle('is-hidden');
+        document.getElementById('toggleFiltersLabel').textContent = hidden ? 'Показать фильтры' : 'Скрыть фильтры';
+      });
+
+      document.getElementById('sortSelect').addEventListener('change', (e) => {
+        state.sort = e.target.value;
+        renderPrograms();
+      });
+
+      document.querySelectorAll('[data-mode]').forEach(btn => {
+        btn.addEventListener('click', () => selectStanceMode(btn.dataset.mode));
+      });
+
+      document.querySelectorAll('[data-cam]').forEach(btn => {
+        btn.addEventListener('click', () => setCameraPresetUI(btn.dataset.cam, true));
+      });
+
+      const playBtn = document.getElementById('playPauseBtn');
+      playBtn.addEventListener('click', () => {
+        state.simPlaying = !state.simPlaying;
+        playBtn.textContent = state.simPlaying ? 'Пауза' : 'Старт';
+        playBtn.classList.toggle('is-active', !state.simPlaying);
+      });
+
+      const slowBtn = document.getElementById('slowMoBtn');
+      slowBtn.addEventListener('click', () => {
+        state.simSlowMo = !state.simSlowMo;
+        slowBtn.classList.toggle('is-active', state.simSlowMo);
+      });
+
+      const ghostBtn = document.getElementById('ghostToggleBtn');
+      ghostBtn.addEventListener('click', () => {
+        state.showGhost = !state.showGhost;
+        ghostBtn.classList.toggle('is-active', state.showGhost);
+      });
+
+      document.getElementById('pickProgramBtn').addEventListener('click', () => {
+        jumpToPrograms(state.mlTarget.format, state.mlTarget.programId);
+      });
+
+      document.querySelectorAll('[data-sport]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.uploadSport = btn.dataset.sport;
+          document.querySelectorAll('[data-sport]').forEach(b => b.classList.toggle('is-active', b === btn));
+        });
+      });
+
+      const uBox = document.getElementById('uploadBox');
+      const fInp = document.getElementById('mlFileInput');
+      fInp.addEventListener('change', (e) => handleFileUpload(e.target.files[0]));
+      uBox.addEventListener('dragover', (e) => { e.preventDefault(); uBox.classList.add('is-dragover'); });
+      uBox.addEventListener('dragleave', () => uBox.classList.remove('is-dragover'));
+      uBox.addEventListener('drop', (e) => {
+        e.preventDefault();
+        uBox.classList.remove('is-dragover');
+        handleFileUpload(e.dataTransfer.files[0]);
+      });
+
+      document.getElementById('pipImg').addEventListener('click', openAnnotatedPreview);
+
+      document.getElementById('closePipBtn').addEventListener('click', () => {
+        document.getElementById('uploadPip').classList.remove('is-visible');
+        document.getElementById('pipVideo').pause();
+      });
+
+      document.getElementById('closeQvBtn').addEventListener('click', closeQuickView);
+      document.getElementById('qvOverlay').addEventListener('click', (e) => {
+        if (e.target.id === 'qvOverlay') closeQuickView();
+      });
+
+      document.getElementById('openBookHeader').addEventListener('click', openBookingDrawer);
+      document.getElementById('openBookMobile').addEventListener('click', openBookingDrawer);
+      document.getElementById('closeBookBtn').addEventListener('click', closeBookingDrawer);
+      document.getElementById('bookOverlay').addEventListener('click', (e) => {
+        if (e.target.id === 'bookOverlay') closeBookingDrawer();
+      });
+
+      document.querySelectorAll('[data-slot]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.slot = btn.dataset.slot;
+          document.querySelectorAll('[data-slot]').forEach(b => b.classList.toggle('is-active', b === btn));
+        });
+      });
+
+      const dateInp = document.getElementById('fDate');
+      const today = new Date().toISOString().split('T')[0];
+      dateInp.min = today;
+      dateInp.value = today;
+
+      document.getElementById('bookForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        if (!state.bag.length) return;
+        const name = document.getElementById('fName').value.trim();
+        const contact = document.getElementById('fContact').value.trim();
+        const sum = document.getElementById('bagTotal').textContent;
+
+        document.getElementById('bookForm').style.display = 'none';
+        document.getElementById('confirmText').textContent =
+          `${name}, ждём вас ${dateInp.value} в ${state.slot} (${sum}). Детали встречи отправим на ${contact}.`;
+        document.getElementById('confirmPanel').classList.add('is-visible');
+        state.bag = [];
+        renderBag();
+        showToast('Запись подтверждена');
+      });
+
+      document.getElementById('resetBookBtn').addEventListener('click', () => {
+        document.getElementById('confirmPanel').classList.remove('is-visible');
+        const form = document.getElementById('bookForm');
+        form.style.display = 'flex';
+        form.reset();
+        dateInp.value = today;
+      });
+
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          closeQuickView();
+          closeBookingDrawer();
+        }
+      });
+
+      const progress = document.getElementById('scrollProgress');
+      const header = document.getElementById('siteHeader');
+      const sections = ['formats', 'ml-lab', 'programs'];
+
+      window.addEventListener('scroll', () => {
+        const y = window.scrollY;
+        const max = document.documentElement.scrollHeight - window.innerHeight;
+        progress.style.transform = `scaleX(${max > 0 ? Math.min(1, Math.max(0, y / max)) : 0})`;
+        header.classList.toggle('is-scrolled', y > 24);
+
+        let current = 'formats';
+        sections.forEach(id => {
+          const el = document.getElementById(id);
+          if (el && y >= el.offsetTop - window.innerHeight * 0.42) current = id;
+        });
+        document.querySelectorAll('[data-nav]').forEach(el => {
+          el.classList.toggle('is-active', el.dataset.nav === current);
+        });
+      }, { passive: true });
+
+      const io = new IntersectionObserver((entries) => {
+        entries.forEach(entry => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add('is-in');
+            io.unobserve(entry.target);
+          }
+        });
+      }, { threshold: 0.08 });
+      document.querySelectorAll('.reveal').forEach(el => io.observe(el));
+    }
+
+    window.addEventListener('load', () => {
+      initEvents();
+      renderPrograms();
+      renderBag();
+      initHeroMountains();
+      initMlSlopeSimulator();
+      selectStanceMode('error');
+      checkServerHealth();
+      setInterval(checkServerHealth, 15000);
+    });
+  </script>
+<style>
+.ss-fab{position:fixed;right:20px;bottom:24px;z-index:9998;border:0;border-radius:999px;padding:14px 22px;font:600 15px/1 system-ui,sans-serif;color:#0B0D12;background:#F2C94C;cursor:pointer;box-shadow:0 8px 30px rgba(0,0,0,.5)}
+.ss-fab:hover{background:#f7d978}
+.ss{position:fixed;right:20px;bottom:90px;z-index:9999;width:380px;max-width:calc(100vw - 24px);height:520px;max-height:calc(100vh - 120px);display:flex;flex-direction:column;background:#11141B;color:#E8ECF2;border:1px solid #2a2f3a;border-radius:18px;box-shadow:0 20px 60px rgba(0,0,0,.6);font:15px/1.5 system-ui,sans-serif}
+.ss[hidden]{display:none}
+.ss__h{display:flex;justify-content:space-between;align-items:center;padding:14px 16px;border-bottom:1px solid #2a2f3a;font-weight:600}
+.ss__h b{color:#F2C94C}
+.ss__x{background:none;border:0;color:#9aa3b2;font-size:20px;cursor:pointer}
+.ss__log{flex:1;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:10px}
+.ss__m{max-width:85%;padding:9px 13px;border-radius:14px;white-space:pre-line}
+.ss__m--b{background:#1b2030;border:1px solid #2a2f3a;align-self:flex-start}
+.ss__m--u{background:#6BBCEB;color:#0B0D12;align-self:flex-end}
+.ss__chips{display:flex;flex-wrap:wrap;gap:6px;padding:0 14px 8px}
+.ss__chip{border:1px solid #6BBCEB;color:#6BBCEB;background:none;border-radius:999px;padding:5px 11px;font:inherit;font-size:13px;cursor:pointer}
+.ss__f{display:flex;gap:8px;padding:10px 12px;border-top:1px solid #2a2f3a}
+.ss__i{flex:1;background:#0B0D12;border:1px solid #2a2f3a;border-radius:12px;color:#E8ECF2;padding:9px 12px;font:inherit}
+.ss__s{border:0;border-radius:12px;background:#F2C94C;color:#0B0D12;font-weight:700;padding:0 14px;cursor:pointer}
+</style>
+<button class="ss-fab" id="ssFab" type="button">✦ ИИ-продавец</button>
+<div class="ss" id="ssBox" hidden>
+  <div class="ss__h"><span><b>✦</b> ИИ-продавец SNOW SCHOOL</span><button class="ss__x" id="ssX" type="button" aria-label="Закрыть">×</button></div>
+  <div class="ss__log" id="ssLog"></div>
+  <div class="ss__chips" id="ssChips">
+    <button class="ss__chip" type="button">Я новичок, хочу на лыжи</button>
+    <button class="ss__chip" type="button">Сноуборд с другом</button>
+    <button class="ss__chip" type="button">Хочу карвинг</button>
+  </div>
+  <form class="ss__f" id="ssForm"><input class="ss__i" id="ssIn" placeholder="Спросите про уроки…" autocomplete="off"><button class="ss__s" type="submit">→</button></form>
+</div>
+<script>
+(function(){
+  var AGENT='https://ownership-explicitly-scott-basically.trycloudflare.com/chat';
+  var box=document.getElementById('ssBox'),log=document.getElementById('ssLog'),inp=document.getElementById('ssIn'),hist=[];
+  function add(t,who){var p=document.createElement('div');p.className='ss__m ss__m--'+who;p.textContent=t;log.appendChild(p);log.scrollTop=log.scrollHeight;return p;}
+  add('Здравствуйте! Я ИИ-продавец SNOW SCHOOL. Помогу выбрать урок: лыжи или сноуборд, один или в группе?','b');
+  document.getElementById('ssFab').onclick=function(){box.hidden=!box.hidden;if(!box.hidden)inp.focus();};
+  document.getElementById('ssX').onclick=function(){box.hidden=true;};
+  function send(t){t=(t||'').trim();if(!t)return;document.getElementById('ssChips').style.display='none';add(t,'u');hist.push({role:'user',content:t});
+    var w=add('Печатает…','b');
+    fetch(AGENT,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({messages:hist.slice(-12)})})
+    .then(function(r){return r.json();}).then(function(d){var a=(d&&d.text)||'Не получилось ответить, попробуйте ещё раз.';w.textContent=a;hist.push({role:'assistant',content:a});})
+    .catch(function(){w.textContent='Нет связи с помощником. Попробуйте чуть позже.';});}
+  document.getElementById('ssForm').onsubmit=function(e){e.preventDefault();var t=inp.value;inp.value='';send(t);};
+  Array.prototype.forEach.call(document.querySelectorAll('.ss__chip'),function(b){b.onclick=function(){send(b.textContent);};});
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,19 @@
+<!doctype html><html lang="ru"><meta charset="utf-8"><title>Презентация — два сайта</title>
+<style>
+body{margin:0;font:18px/1.5 system-ui,sans-serif;background:#0B0D12;color:#eee}
+.s{min-height:100vh;display:none;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:40px;box-sizing:border-box}
+.s.on{display:flex}h1{font-size:44px;margin:0 0 12px}h2{font-size:34px;margin:0 0 10px}
+a.b{display:inline-block;margin:10px;padding:14px 28px;border-radius:999px;background:#F2C94C;color:#111;font-weight:700;text-decoration:none}
+a.b2{background:#6BBCEB}video{max-width:90vw;max-height:70vh;border-radius:12px}
+nav{position:fixed;bottom:16px;left:0;right:0;text-align:center}nav button{font:inherit;padding:8px 18px;margin:0 6px;border-radius:999px;border:0;cursor:pointer}
+ul{text-align:left;display:inline-block}
+img.q{width:240px;height:240px;background:#fff;border-radius:12px;margin:10px}.qq{display:flex;gap:40px;justify-content:center}.qq figure{margin:0}
+</style>
+<section class="s on"><h1>Два сайта за хакатон</h1><div class="qq"><figure><img class="q" src="qr-kz-travel.svg"><figcaption>Kazakhstan Travel</figcaption></figure><figure><img class="q" src="qr-snow-school.svg"><figcaption>SNOW SCHOOL</figcaption></figure></div><p>Kazakhstan Travel — туры по Казахстану с ИИ-помощником<br>SNOW SCHOOL — школа лыж и сноуборда</p><p>Листайте стрелками ← → или кнопками внизу</p></section>
+<section class="s"><h2>1. Kazakhstan Travel</h2><ul><li>Цвета и дух старого сайта, но легче и быстрее</li><li>ИИ-помощник: подбор тура, ответы о сезонах и маршрутах</li><li>Заявка сразу уходит в WhatsApp</li></ul><p><a class="b" href="https://hakatonc.github.io/kazakhstan-travel/" target="_blank">Открыть сайт</a></p><img class="q" src="qr-kz-travel.svg" alt="QR Kazakhstan Travel"></section>
+<section class="s"><h2>2. SNOW SCHOOL</h2><ul><li>Чёрный минимализм, жёлтый и голубой акценты</li><li>Индивидуальные и групповые уроки — сразу на первом экране</li></ul><p><a class="b b2" href="https://hakatonc.github.io/snow-school/" target="_blank">Открыть сайт</a></p><img class="q" src="qr-snow-school.svg" alt="QR SNOW SCHOOL"></section>
+<section class="s"><h2>Видео SNOW SCHOOL</h2><video controls src="demo.mp4"></video></section>
+<section class="s"><h2>Спасибо!</h2><div class="qq"><figure><img class="q" src="qr-kz-travel.svg"><figcaption>Kazakhstan Travel</figcaption></figure><figure><img class="q" src="qr-snow-school.svg"><figcaption>SNOW SCHOOL</figcaption></figure></div><p><a class="b" href="https://hakatonc.github.io/kazakhstan-travel/" target="_blank">Kazakhstan Travel</a><a class="b b2" href="https://hakatonc.github.io/snow-school/" target="_blank">SNOW SCHOOL</a></p></section>
+<nav><button onclick="go(-1)">← Назад</button><button onclick="go(1)">Вперёд →</button></nav>
+<script>let i=0;const s=document.querySelectorAll('.s');function go(d){s[i].classList.remove('on');i=Math.max(0,Math.min(s.length-1,i+d));s[i].classList.add('on')}
+addEventListener('keydown',e=>{if(e.key=='ArrowRight'||e.key==' ')go(1);if(e.key=='ArrowLeft')go(-1)})</script>
